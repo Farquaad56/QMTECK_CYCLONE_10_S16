@@ -28,6 +28,7 @@ static uint64_t ticks = 0;          // périodes de clk48
 static uint64_t simtime_ps = 0;
 static const uint64_t HALF_PS = 9930; // clk48 = 50,35 MHz
 
+static uint64_t n_rd[4], n_wr[4];     // commandes SDRAM par banque (diagnostic)
 static void sdram_negedge() {
     SDRAMPins p;
     p.cke  = top->SDRAM_CKE;
@@ -39,6 +40,7 @@ static void sdram_negedge() {
     p.dqm  = (top->SDRAM_DQMH << 1) | top->SDRAM_DQML;
     p.a    = top->SDRAM_A;
     p.din  = top->sdr_dq_out;
+    if (!p.ncs && p.nras && !p.ncas) { if (p.nwe) n_rd[p.ba]++; else n_wr[p.ba]++; }
     SDRAMOutputs o = sdr->tick(p, simtime_ps);
     top->sdr_dq_drv = o.dq_drive;
     if (o.dq_drive) top->sdr_dq_in = o.dq;
@@ -139,6 +141,18 @@ int main(int argc, char** argv) {
     int guard = 0;
     while (top->dwnld_busy && guard++ < 1000000) tick();
     printf("ROM chargée (%llu périodes)          \n", (unsigned long long)ticks);
+    if (getenv("S16_DIAG")) {   // début de chaque banque comparé au fichier
+        const uint32_t start[4] = { 0, 0x40000, 0x88000, 0x100000 };   // plan 16A (macros.def)
+        for (int b = 0; b < 4; b++) {
+            uint32_t o = 32 + start[b];
+            printf("ROM  b%d :", b); for (int i = 0; i < 6; i++) printf(" %02x%02x", rom[o+2*i], rom[o+1+2*i]);
+            printf("\nSDRAM b%d :", b); for (int i = 0; i < 6; i++) printf(" %04x", sdr->read_word(b, i));
+            printf("\n");
+            int nz = 0, first = -1;
+            for (int i = 0; i < sdr->bank_word_len(); i++) if (sdr->read_word(b, i)) { nz++; if (first < 0) first = i; }
+            printf("  banque %d : %d mots non nuls, premier en %x\n", b, nz, first);
+        }
+    }
 
     // Boucle d'images
     const int W = 320, H = 224;
@@ -149,6 +163,8 @@ int main(int argc, char** argv) {
     uint32_t wav_bytes = 0; bool last_sample = false;
     uint64_t t0 = ticks;
     if (wav) wav_header(wav, 0, 0);
+    int lines = 0, maxx = 0; long lit = 0;
+    bool verbose = getenv("S16_DIAG") != nullptr;
     while (frame < max_frames) {
         tick();
         // son
@@ -161,15 +177,22 @@ int main(int argc, char** argv) {
         if (top->pxl_cen) {
             bool vb = !top->LVBL, hb = !top->LHBL;
             if (!vb && !hb) {
+                if (top->vid_r | top->vid_g | top->vid_b) lit++;
                 if (x < W && y < H) {
                     uint32_t r = top->vid_r, g = top->vid_g, b = top->vid_b;
                     img[y * W + x] = ((r << 3 | r >> 2) << 16) | ((g << 3 | g >> 2) << 8) | (b << 3 | b >> 2);
                 }
                 x++;
             }
-            if (hb && !last_hb && !vb) { x = 0; y++; }
+            if (hb && !last_hb && !vb) { if (x > maxx) maxx = x; x = 0; y++; lines++; }
             if (vb && !last_vb) {           // début du retour vertical : fin d'image
                 if (ppm.count(frame) || (ppm_every && frame % ppm_every == 0)) write_ppm(img, W, H, frame);
+                if (verbose || frame < 3)
+                    printf("image %d : %d lignes, %d points/ligne, %ld points allumés, SDRAM lect. %llu/%llu/%llu/%llu écr. %llu\n",
+                        frame, lines, maxx, lit, (unsigned long long)n_rd[0], (unsigned long long)n_rd[1],
+                        (unsigned long long)n_rd[2], (unsigned long long)n_rd[3], (unsigned long long)n_wr[0]);
+                lines = 0; maxx = 0; lit = 0;
+                for (int b = 0; b < 4; b++) n_rd[b] = n_wr[b] = 0;
                 frame++;
                 if (frame % 50 == 0) {
                     printf("image %d (%.1f s simulées)\n", frame, (ticks - t0) * 2 * HALF_PS * 1e-12);

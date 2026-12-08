@@ -33,7 +33,9 @@ module sim_s16 (
 
 wire [15:0] SDRAM_DQ;
 assign SDRAM_DQ   = sdr_dq_drv ? sdr_dq_in : 16'hzzzz;
-assign sdr_dq_out = SDRAM_DQ;
+// Sous Verilator, jtframe_sdram64 sort les données écrites sur son port
+// sdram_din (jtframe_board ne le relie pas) : lecture hiérarchique.
+assign sdr_dq_out = u_sys.u_board.u_sdram.din;
 
 s16_system u_sys(
     .clk48        ( clk48        ),
