@@ -1,0 +1,86 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Date: 4-1-2025 */
+
+package cmd
+
+import (
+	"bufio"
+	"fmt"
+	"github.com/spf13/cobra"
+	"os"
+	"strconv"
+	"strings"
+)
+
+var flags struct {
+	a0, size int
+	fout     string
+}
+
+// log2binCmd represents the log2bin command
+var log2binCmd = &cobra.Command{
+	Use:   "log2bin",
+	Short: "Converts debug.log, made of address=data line to a binary file",
+	Long:  man_blurb("jtutil-log2bin", "Convert MAME debug.log output into a binary file."),
+	RunE:  log2bin,
+	Args:  cobra.MaximumNArgs(1),
+}
+
+func init() {
+	rootCmd.AddCommand(log2binCmd)
+	flg := log2binCmd.Flags()
+	flg.IntVarP(&flags.a0, "start", "a", 0, "address start of region")
+	flg.IntVarP(&flags.size, "size", "s", 0x400, "region length")
+	flg.StringVarP(&flags.fout, "output", "o", "debug.bin", "name of output file")
+
+}
+
+func log2bin(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
+	fname := "debug.log"
+	if len(args) == 1 {
+		fname = args[0]
+	}
+	f, e := os.Open(fname)
+	if e != nil {
+		return e
+	}
+	defer f.Close()
+	if verbose {
+		fmt.Printf("Parsing %s for writes to %X (%X long)\n",
+			fname, flags.a0, flags.size)
+	}
+	// Prepare the buffer
+	mem := make([]byte, flags.size)
+
+	scn := bufio.NewScanner(f)
+	lcnt, lparsed := 0, 0
+	for lcnt = 0; scn.Scan(); lcnt++ {
+		tokens := strings.Split(scn.Text(), "=")
+		if len(tokens) != 2 {
+			continue
+		}
+		a, e := strconv.ParseInt(tokens[0], 16, 32)
+		if e != nil {
+			continue
+		}
+		a -= int64(flags.a0)
+		if a >= int64(flags.size) || a < 0 {
+			continue
+		}
+		d, e := strconv.ParseInt(tokens[1], 16, 16)
+		if e != nil {
+			continue
+		}
+		mem[a] = byte(d)
+		lparsed++
+	}
+	// Dump the buffer
+	e = os.WriteFile(flags.fout, mem, 0666)
+	if e != nil {
+		return e
+	}
+	fmt.Printf("Parsed %d lines of %d\n", lparsed, lcnt)
+	return nil
+}

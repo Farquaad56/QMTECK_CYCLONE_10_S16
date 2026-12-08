@@ -1,0 +1,4 @@
+# Cœur jotego : octets identiques à l amont (pas de conversion de fins de ligne)
+core/** -text
+rtl/gen/** -text
+*.sh text eol=lf

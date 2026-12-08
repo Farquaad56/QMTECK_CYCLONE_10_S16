@@ -1,0 +1,31 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Date: 28-8-2022 */
+
+// Use the Cobra Generator to add more commands
+// github.com/spf13/cobra/cobra
+
+package main
+
+import (
+	"fmt"
+	"jotego/jtframe/betas"
+	"jotego/jtframe/cmd"
+	"log"
+	"os"
+	"runtime/debug"
+)
+
+func main() {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Println(r)
+			fmt.Printf("\n\n")
+			debug.PrintStack()
+			os.Exit(1)
+		}
+	}()
+	log.SetOutput(os.Stderr)
+	betas.Init()
+	cmd.Execute()
+}
