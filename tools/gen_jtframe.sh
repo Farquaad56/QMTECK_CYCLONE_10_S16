@@ -28,11 +28,10 @@ for c in s16 s16b; do
     sed "s|$WORK|core|" jtsim_vhdl.f > "$OUT/files_vhdl.f"
     for f in jt8051.vh jt8051_param.vh jt8051.uc; do [ -e $f ] && cp $f "$OUT/"; done
     "$JT" cfgstr $c --target mist --output quartus > "$OUT/macros_quartus.tcl"
-    # macros pour Verilator, sans les valeurs qui changent à chaque génération
-    "$JT" cfgstr $c --target mist --output verilator \
-        | grep -v -E 'JTFRAME_(COMMIT|COMMIT_DEC|TIMESTAMP)=|DATE=' > "$OUT/macros_verilator.f"
-    grep -v -E 'JTFRAME_(COMMIT|COMMIT_DEC|TIMESTAMP)=|"DATE=' "$OUT/macros_quartus.tcl" > "$OUT/m.tmp" \
-        && mv "$OUT/m.tmp" "$OUT/macros_quartus.tcl"
+    # macros : valeurs qui changent à chaque génération (date, commit) fixées à 0
+    FIX='s/(JTFRAME_COMMIT|JTFRAME_COMMIT_DEC|JTFRAME_TIMESTAMP|DATE)=[0-9a-fA-F]+/\1=0/'
+    "$JT" cfgstr $c --target mist --output verilator | sed -E "$FIX" > "$OUT/macros_verilator.f"
+    sed -E -i "$FIX" "$OUT/macros_quartus.tcl"
     rm -f game.f jtsim_vhdl.f jt8051.vh jt8051_param.vh jt8051.uc
     echo "== $c -> rtl/gen/$c"; ls "$OUT"
 done

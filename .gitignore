@@ -5,3 +5,5 @@ incremental_db/
 sim/obj_dir/
 sim/gen/
 *.qws
+sim/obj_*/
+sim/run_*/
