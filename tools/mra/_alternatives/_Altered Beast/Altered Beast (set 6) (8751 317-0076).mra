@@ -31,7 +31,7 @@
     <rbf>jts16b</rbf>
     <joystick>8</joystick>
     <region>World</region>
-    <rom index="0" zip="altbeast6.zip|altbeast.zip" md5="None" address="0x30000000" asm_md5="74bda66e167ea608fd01291f5004ead7">
+    <rom index="0" zip="altbeast6.zip|altbeast.zip" md5="None" address="0x30000000" asm_md5="415bcc2bcb9e56f6a03f0cc62e3c1a69">
         <!--  -->
         <part>
             00 00 00 00 00 00 00 00
@@ -53,8 +53,21 @@
         <part name="opr-11673.a12" crc="400c4a36"/>
         <part repeat="0x70000"> FF</part>
         <!-- JTFRAME_BA2_START -->
-        <!-- gfx1 - starts at 0x140000 - length 0x100000 (20 bits) -->
-        <part repeat="0x100000"> FF</part>
+        <!-- tiles - starts at 0x140000 - length 0x100000 (20 bits) -->
+        <interleave output="32">
+            <part name="epr-11722.a14" crc="adaa8db5" map="0001"/>
+            <part name="epr-11723.a15" crc="131a3f9a" map="0010"/>
+            <part name="epr-11724.a16" crc="6f2ed50a" map="0100"/>
+            <part name="epr-11724.a16" crc="6f2ed50a" map="1000"/>
+        </interleave>
+        <part repeat="0x40000"> FF</part>
+        <interleave output="32">
+            <part name="epr-11736.b14" crc="e9ad5e89" map="0001"/>
+            <part name="epr-11737.b15" crc="2e420023" map="0010"/>
+            <part name="epr-11738.b16" crc="de3d6d02" map="0100"/>
+            <part name="epr-11738.b16" crc="de3d6d02" map="1000"/>
+        </interleave>
+        <part repeat="0x40000"> FF</part>
         <!-- JTFRAME_BA3_START -->
         <!-- sprites - starts at 0x240000 - length 0x200000 (21 bits) -->
         <interleave output="16">
@@ -104,20 +117,7 @@
         <!-- SNDKEY_START -->
         <!-- soundcpu:key - starts at 0x448000 - length 0x2000 (13 bits) -->
         <part repeat="0x2000"> FF</part>
-        <!-- FD1089_START -->
-        <!-- tiles - starts at 0x44A000 - length 0xB0000 (20 bits) -->
-        <part name="epr-11722.a14" crc="adaa8db5"/>
-        <part repeat="0x10000"> FF</part>
-        <part name="epr-11736.b14" crc="e9ad5e89"/>
-        <part repeat="0x10000"> FF</part>
-        <part name="epr-11723.a15" crc="131a3f9a"/>
-        <part repeat="0x10000"> FF</part>
-        <part name="epr-11737.b15" crc="2e420023"/>
-        <part repeat="0x10000"> FF</part>
-        <part name="epr-11724.a16" crc="6f2ed50a"/>
-        <part repeat="0x10000"> FF</part>
-        <part name="epr-11738.b16" crc="de3d6d02"/>
-        <!-- Total 0x4FA000 bytes - 5096 kBytes -->
+        <!-- Total 0x44A000 bytes - 4392 kBytes -->
     </rom>
     <nvram index="2" size="16384"/>
     <rom index="1">

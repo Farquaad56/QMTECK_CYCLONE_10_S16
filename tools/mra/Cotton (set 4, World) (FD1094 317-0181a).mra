@@ -31,7 +31,7 @@
     <rbf>jts16b</rbf>
     <joystick>8</joystick>
     <region>World</region>
-    <rom index="0" zip="cotton.zip" md5="None" address="0x30000000" asm_md5="7f27c5da763788bab56e0160c80b7936">
+    <rom index="0" zip="cotton.zip" md5="None" address="0x30000000" asm_md5="26cd2fc0aac8ec28f715afe419a04ac6">
         <!--  -->
         <part>
             00 00 00 00 00 00 00 00
@@ -55,8 +55,19 @@
         <part name="opr-13893.a11" crc="384233df"/>
         <part repeat="0x90000"> FF</part>
         <!-- JTFRAME_BA2_START -->
-        <!-- gfx1 - starts at 0x140000 - length 0x100000 (20 bits) -->
-        <part repeat="0x100000"> FF</part>
+        <!-- tiles - starts at 0x140000 - length 0x100000 (20 bits) -->
+        <interleave output="32">
+            <part name="opr-13862.a14" crc="a47354b6" map="0001"/>
+            <part name="opr-13863.a15" crc="8c990026" map="0010"/>
+            <part name="opr-13864.a16" crc="d2b175bf" map="0100"/>
+            <part name="opr-13864.a16" crc="d2b175bf" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="opr-13877.b14" crc="d38424b5" map="0001"/>
+            <part name="opr-13878.b15" crc="21c15b8a" map="0010"/>
+            <part name="opr-13879.b16" crc="b9d62531" map="0100"/>
+            <part name="opr-13879.b16" crc="b9d62531" map="1000"/>
+        </interleave>
         <!-- JTFRAME_BA3_START -->
         <!-- sprites - starts at 0x240000 - length 0x200000 (21 bits) -->
         <interleave output="16">
@@ -103,15 +114,7 @@
         <!-- SNDKEY_START -->
         <!-- soundcpu:key - starts at 0x448000 - length 0x2000 (13 bits) -->
         <part repeat="0x2000"> FF</part>
-        <!-- FD1089_START -->
-        <!-- tiles - starts at 0x44A000 - length 0xC0000 (20 bits) -->
-        <part name="opr-13862.a14" crc="a47354b6"/>
-        <part name="opr-13877.b14" crc="d38424b5"/>
-        <part name="opr-13863.a15" crc="8c990026"/>
-        <part name="opr-13878.b15" crc="21c15b8a"/>
-        <part name="opr-13864.a16" crc="d2b175bf"/>
-        <part name="opr-13879.b16" crc="b9d62531"/>
-        <!-- Total 0x50A000 bytes - 5160 kBytes -->
+        <!-- Total 0x44A000 bytes - 4392 kBytes -->
     </rom>
     <nvram index="2" size="16384"/>
     <rom index="1">

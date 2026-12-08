@@ -31,7 +31,7 @@
     <rbf>jts16b</rbf>
     <joystick>8</joystick>
     <region>Japan</region>
-    <rom index="0" zip="mvpj.zip|mvp.zip" md5="None" address="0x30000000" asm_md5="dbf4d12d8ead431646e65023b666a928">
+    <rom index="0" zip="mvpj.zip|mvp.zip" md5="None" address="0x30000000" asm_md5="cfe9f4ef18d1a092db54a550f0078e20">
         <!--  -->
         <part>
             00 00 00 00 00 00 00 00
@@ -55,8 +55,19 @@
         <part name="epr-12970.a11" crc="8f7d7657"/>
         <part repeat="0x90000"> FF</part>
         <!-- JTFRAME_BA2_START -->
-        <!-- gfx1 - starts at 0x140000 - length 0x100000 (20 bits) -->
-        <part repeat="0x100000"> FF</part>
+        <!-- tiles - starts at 0x140000 - length 0x100000 (20 bits) -->
+        <interleave output="32">
+            <part name="epr-12971.a14" crc="245dcd1f" map="0001"/>
+            <part name="epr-12972.a15" crc="ff7c4278" map="0010"/>
+            <part name="epr-12973.a16" crc="8dc9b9ea" map="0100"/>
+            <part name="epr-12973.a16" crc="8dc9b9ea" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="epr-12983.b14" crc="f3570fc9" map="0001"/>
+            <part name="epr-12984.b15" crc="d37d1876" map="0010"/>
+            <part name="epr-12985.b16" crc="e3f33a8a" map="0100"/>
+            <part name="epr-12985.b16" crc="e3f33a8a" map="1000"/>
+        </interleave>
         <!-- JTFRAME_BA3_START -->
         <!-- sprites - starts at 0x240000 - length 0x200000 (21 bits) -->
         <interleave output="16">
@@ -97,15 +108,7 @@
         <!-- SNDKEY_START -->
         <!-- soundcpu:key - starts at 0x448000 - length 0x2000 (13 bits) -->
         <part repeat="0x2000"> FF</part>
-        <!-- FD1089_START -->
-        <!-- tiles - starts at 0x44A000 - length 0xC0000 (20 bits) -->
-        <part name="epr-12971.a14" crc="245dcd1f"/>
-        <part name="epr-12983.b14" crc="f3570fc9"/>
-        <part name="epr-12972.a15" crc="ff7c4278"/>
-        <part name="epr-12984.b15" crc="d37d1876"/>
-        <part name="epr-12973.a16" crc="8dc9b9ea"/>
-        <part name="epr-12985.b16" crc="e3f33a8a"/>
-        <!-- Total 0x50A000 bytes - 5160 kBytes -->
+        <!-- Total 0x44A000 bytes - 4392 kBytes -->
     </rom>
     <nvram index="2" size="16384"/>
     <rom index="1">

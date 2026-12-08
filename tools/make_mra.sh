@@ -15,6 +15,9 @@ trap 'rm -rf "$WORK"' EXIT
 cp -r "$REPO/core/." "$WORK/"
 mkdir -p "$WORK/doc"
 cp "$XML" "$WORK/doc/mame.xml"
+# MAME 0.287 a renommé la région des tuiles du System 16B (gfx1 -> tiles) ;
+# on adapte la copie de travail de mame2mra.toml (core/ reste intact).
+sed -i 's/"gfx1"/"tiles"/g' "$WORK/cores/s16b/cfg/mame2mra.toml"
 ( cd "$WORK" && git init -q && git add -A cores modules && git -c user.name=gen -c user.email=gen@local commit -qm gen )
 
 export JTROOT=$WORK JTFRAME=$WORK/modules/jtframe CORES=$WORK/cores MODULES=$WORK/modules

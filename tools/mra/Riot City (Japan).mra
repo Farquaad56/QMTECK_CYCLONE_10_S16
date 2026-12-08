@@ -31,7 +31,7 @@
     <rbf>jts16b</rbf>
     <joystick>8</joystick>
     <region>Japan</region>
-    <rom index="0" zip="riotcity.zip" md5="None" address="0x30000000" asm_md5="c9456181d4237158d0d77f9d1339b888">
+    <rom index="0" zip="riotcity.zip" md5="None" address="0x30000000" asm_md5="08bfc797d5cba7541167df3e38a2a33f">
         <!--  -->
         <part>
             00 00 00 00 00 00 00 00
@@ -54,8 +54,19 @@
         <part name="epr-14615.a11" crc="46653db1"/>
         <part repeat="0x90000"> FF</part>
         <!-- JTFRAME_BA2_START -->
-        <!-- gfx1 - starts at 0x140000 - length 0x100000 (20 bits) -->
-        <part repeat="0x100000"> FF</part>
+        <!-- tiles - starts at 0x140000 - length 0x100000 (20 bits) -->
+        <interleave output="32">
+            <part name="epr-14616.a14" crc="46d30368" map="0001"/>
+            <part name="epr-14617.a15" crc="884e40f9" map="0010"/>
+            <part name="epr-14618.a16" crc="00eb260e" map="0100"/>
+            <part name="epr-14618.a16" crc="00eb260e" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="epr-14625.b14" crc="abfb80fe" map="0001"/>
+            <part name="epr-14626.b15" crc="4ef55846" map="0010"/>
+            <part name="epr-14627.b16" crc="961e5f82" map="0100"/>
+            <part name="epr-14627.b16" crc="961e5f82" map="1000"/>
+        </interleave>
         <!-- JTFRAME_BA3_START -->
         <!-- sprites - starts at 0x240000 - length 0x200000 (21 bits) -->
         <interleave output="16">
@@ -96,15 +107,7 @@
         <!-- SNDKEY_START -->
         <!-- soundcpu:key - starts at 0x448000 - length 0x2000 (13 bits) -->
         <part repeat="0x2000"> FF</part>
-        <!-- FD1089_START -->
-        <!-- tiles - starts at 0x44A000 - length 0xC0000 (20 bits) -->
-        <part name="epr-14616.a14" crc="46d30368"/>
-        <part name="epr-14625.b14" crc="abfb80fe"/>
-        <part name="epr-14617.a15" crc="884e40f9"/>
-        <part name="epr-14626.b15" crc="4ef55846"/>
-        <part name="epr-14618.a16" crc="00eb260e"/>
-        <part name="epr-14627.b16" crc="961e5f82"/>
-        <!-- Total 0x50A000 bytes - 5160 kBytes -->
+        <!-- Total 0x44A000 bytes - 4392 kBytes -->
     </rom>
     <nvram index="2" size="16384"/>
     <rom index="1">

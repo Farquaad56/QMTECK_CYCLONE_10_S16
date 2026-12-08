@@ -31,7 +31,7 @@
     <rbf>jts16b</rbf>
     <joystick>8</joystick>
     <region>Japan</region>
-    <rom index="0" zip="aurailj.zip|aurail.zip" md5="None" address="0x30000000" asm_md5="e89485c1875f44c65a2a50fd25641fad">
+    <rom index="0" zip="aurailj.zip|aurail.zip" md5="None" address="0x30000000" asm_md5="c177237cada99fcbd0764f0b3cde1981">
         <!--  -->
         <part>
             00 00 00 00 00 00 00 00
@@ -55,8 +55,19 @@
         <part name="mpr-13449.a11" crc="d3d9aaf9"/>
         <part repeat="0x90000"> FF</part>
         <!-- JTFRAME_BA2_START -->
-        <!-- gfx1 - starts at 0x140000 - length 0x100000 (20 bits) -->
-        <part repeat="0x100000"> FF</part>
+        <!-- tiles - starts at 0x140000 - length 0x100000 (20 bits) -->
+        <interleave output="32">
+            <part name="mpr-13450.a14" crc="0fc4a7a8" map="0001"/>
+            <part name="mpr-13451.a15" crc="1c49852f" map="0010"/>
+            <part name="mpr-13452.a16" crc="047bde5e" map="0100"/>
+            <part name="mpr-13452.a16" crc="047bde5e" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="mpr-13465.b14" crc="e08135e0" map="0001"/>
+            <part name="mpr-13466.b15" crc="e14c6684" map="0010"/>
+            <part name="mpr-13467.b16" crc="6309fec4" map="0100"/>
+            <part name="mpr-13467.b16" crc="6309fec4" map="1000"/>
+        </interleave>
         <!-- JTFRAME_BA3_START -->
         <!-- sprites - starts at 0x240000 - length 0x200000 (21 bits) -->
         <interleave output="16">
@@ -103,15 +114,7 @@
         <!-- SNDKEY_START -->
         <!-- soundcpu:key - starts at 0x448000 - length 0x2000 (13 bits) -->
         <part repeat="0x2000"> FF</part>
-        <!-- FD1089_START -->
-        <!-- tiles - starts at 0x44A000 - length 0xC0000 (20 bits) -->
-        <part name="mpr-13450.a14" crc="0fc4a7a8"/>
-        <part name="mpr-13465.b14" crc="e08135e0"/>
-        <part name="mpr-13451.a15" crc="1c49852f"/>
-        <part name="mpr-13466.b15" crc="e14c6684"/>
-        <part name="mpr-13452.a16" crc="047bde5e"/>
-        <part name="mpr-13467.b16" crc="6309fec4"/>
-        <!-- FD1089 base table starts at 0x50A000 -->
+        <!-- FD1089 base table starts at 0x44A000 -->
         <part>
             00 1C 76 6A 5E 42 24 38 4B 67 AD 81 E9 C5 03 2F
             45 69 AF 83 E7 CB 01 2D 02 1E 78 64 5C 40 2A 36
@@ -130,7 +133,7 @@
             12 0E 68 74 E2 FE 94 88 65 49 8F A3 99 B5 7F 53
             35 19 D3 FF C9 E5 23 0F BE A2 C8 D4 4E 52 34 28
         </part>
-        <!-- Total 0x50A100 bytes - 5160 kBytes -->
+        <!-- Total 0x44A100 bytes - 4392 kBytes -->
     </rom>
     <nvram index="2" size="16384"/>
     <rom index="1">
