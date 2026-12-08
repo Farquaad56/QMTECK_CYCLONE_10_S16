@@ -1,39 +1,172 @@
-# FPGA_S16 project plan
+# Plan du projet et étude de faisabilité
 
-## Milestones
+## Jalons
 
-1. **Feasibility**: LE / M9K / SDRAM / clock budget of the jotego/jtcores/cores/s16 core. *(to do)*
-2. **Game in simulation**: `rtl/s16_system.sv`, .rom loader, Verilator testbench, title screen. *(to do)*
-3. **Board integration**: PLLs, HDMI, audio, PS2 pads, menu (folder `ARCADE`), Quartus build, test. *(to do)*
-4. **Hardening**: several games, .jic flash. *(to do)*
+1. **Faisabilité** : budget LE / M9K / SDRAM / horloges du cœur `jotego/jtcores/cores/s16`,
+   choix d'organisation. *(fait, ce document : à valider)*
+2. **Jeu en simulation** : enveloppe JTFRAME générée, `rtl/s16_system.sv`, chargeur `.rom`,
+   banc Verilator, jusqu'à l'écran titre de Shinobi (16A) puis d'un jeu 16B. *(à faire)*
+3. **Intégration sur la carte** : PLL, HDMI, son, manettes PS2, menu (dossier `ARCADE`),
+   compilation Quartus, essai. *(à faire)*
+4. **Fiabilisation** : tous les jeux visés, sauvegardes NVRAM, flash `.jic`. *(à faire)*
 
-## Reference core
+## Cœur de référence
 
-`jotego/jtcores/cores/s16`, commit `to pin`, licence to check.
+`jotego/jtcores`, commit **`3cd25f8bc47e4e1c1881bfdc6615a0822a2c1797`** (07/12/2026, HEAD de
+`master` au moment de l'étude), licence **GPL v3 ou ultérieure** (en-têtes SPDX des fichiers).
+Le projet entier sera donc sous GPL v3. Sous-modules nécessaires, épinglés par ce commit :
 
-| Item | On MiSTer | Size | Here |
-|---|---|---|---|
-| ROM | | | SDRAM |
-| Main RAM | | | |
-| VRAM / video RAM | | | M9K? |
-| Sound RAM | | | |
-| Save RAM | | | |
-| Clocks | | | PLL from 50 MHz |
+| Module | Commit | Rôle |
+|---|---|---|
+| `modules/jtframe` | (dans le dépôt) | SDRAM, chargement, CPU, vidéo, son |
+| `modules/fx68k` | `1217ab8dc600de070c6adb71ea6fe69de8855362` | 68000 principal |
+| `modules/jt51` | `2ca6601e6e69e1a3a529920506ee0657ccd30513` | YM2151 |
+| `modules/jt7759` | `07f51a8dcc8fb20c6f022afca778f1305913fc68` | uPD7759 (16B) |
+| `modules/jt8255` | `3bb5f7ea461fc7d72b847ec55ce997e5d5bc1754` | 8255 (16A) |
 
-## M9K budget (305 blocks)
+Le clone local `_sources/jtcores` (`--depth 1`) n'a **pas** ces sous-modules : il faudra
+`git submodule update --init modules/fx68k modules/jt51 modules/jt7759 modules/jt8255` au jalon 2.
 
-| Use | Blocks |
+### Deux cœurs, pas un seul
+
+Le dossier `cores/s16` ne couvre que le **System 16A** (`segas16a.cpp`). Le **System 16B** est le
+cœur voisin `cores/s16b`, qui reprend les fichiers de `s16` compilés avec la macro `S16B`
+(autre CPU principal `jts16b_main` avec le mappeur 315-5195, autre son `jts16b_snd` avec uPD7759,
+autre plan de ROM). Les deux ne peuvent pas cohabiter dans une même image FPGA sans modifier le cœur.
+
+Répartition des jeux visés (source MAME 0.287, `mame -listsource`) ; les 33 jeux parents sont
+présents dans `X:\Mame_0287\roms` :
+
+| Système | Jeux visés |
 |---|---|
-| Menu (PicoRV32 32 KB RAM + OSD text) | ~34 |
-| Image 320x224 in RGB 5-5-5 | to compute |
-| Core memories | to list |
-| HDMI, FIFOs, misc | ~10 to 20 |
-| **Total** | **<= 305** |
+| **16A** (cœur `s16`), 7 | shinobi, fantzone, tetris, sdi, quartet, alexkidd, afighter |
+| **16B** (cœur `s16b`), 25 | altbeast, goldnaxe, fantzn2x, eswat, wb3, aliensyn, defense, passsht, dunkshot, bayroute, aurail, cotton, ddux, exctleag, hwchamp, mvp, riotcity, sjryuko, sonicbom, timescan, tturf, wrestwar, aceattac, bullet, fpoint |
+| **System 18**, 1 | bloxeed (`segas18.cpp`) : hors de ces deux cœurs |
 
-## Logic (LEs)
+Cas particuliers relevés dans les `mame2mra.toml` de jotego :
 
-To be measured at the first Quartus build (reference: FPGA_SNES = 30 %).
+- **hwchamp** : écarté par jotego (« controls not mapped ») ;
+- **tturf** : démarre en mode service, jotego publie **tturfu** à la place ;
+- **aceattac** (16B) : ne démarre pas, jotego publie **aceattaca** (version 16A) ;
+- **bloxeed** : System 18, il faudrait le cœur `s18` (non prévu) ;
+- les versions 16A d'aliensyn, wb3, timescan, passsht, sjryuko (`aliensyn5`, `wb35`, `timescan1`,
+  `passsht16a`, `sjryuko1`...) passent par le cœur 16A.
 
-## Video
+### Ce que le cœur attend de JTFRAME
 
-frame buffer in M9K (RGB 5-5-5, as in FPGA_SNES) and a free-running HDMI 640x480 @ 60 Hz output, image centred and scaled by an integer factor. Check that the native width times the scale factor fits in 640; if it does not (e.g. 384 px wide), say so and propose 720p or the line doubler.
+| Élément | Chez MiSTer (JTFRAME) | Taille | Ici |
+|---|---|---|---|
+| ROM (68000, Z80, PCM, tuiles, sprites, clés) | SDRAM, 4 banques, fichier `.rom` à en-tête de 32 octets | 16A ~1,6 Mo, 16B ~4,3 Mo | SDRAM, même plan |
+| RAM de travail 68000 (16 Ko, sauvée en NVRAM) | BRAM double port | 16 Ko | M9K |
+| RAM vidéo (tuiles) + RAM étendue | SDRAM banque 0, `VRAM_OFFSET` = 0x10_0000 | 16A 64 Ko, 16B jusqu'à 512 Ko | SDRAM |
+| Texte, palette, sprites | BRAM | 4 + 4 + 2 Ko | M9K |
+| Tampons de ligne (sprites, plans) | BRAM | quelques Ko | M9K |
+| Décodage FD1094 / FD1089, i8751, N7751 | BRAM (clés, ROM MCU) | 8 + 4 + 1 Ko | M9K |
+| Horloges | `jtframe_pll6293` : clk48 = 50,3496 MHz, clk24 = 25,1748 MHz | | PLL depuis 50 MHz |
+| SDRAM | même horloge que le cœur (`JTFRAME_SDRAM96` non défini) | 50,35 MHz | idem |
+| Image | 320x224, 5 bits par couleur, pixel 6,2937 MHz, 60,02 Hz | | tampon M9K |
+
+Le fichier `jts16_game_sdram.v` (arbitrage des 4 banques SDRAM, mixage son, NVRAM) n'est **pas
+dans le dépôt** : il est généré par l'outil `jtframe` (Go) à partir de `cfg/mem.yaml`. Choix : le
+générer une fois avec l'outil de jotego au même commit, et ranger le résultat dans `rtl/gen/`
+avec sa provenance (le cœur dans `core/` reste intact).
+
+## Budget de blocs mémoire (M9K, 305 blocs)
+
+Données de jotego (README du cœur) : 374 458 bits (16A) et 364 218 bits (16B) de BRAM, soit
+~40 blocs en remplissage parfait. Estimation par mémoire, en arrondissant aux blocs :
+
+| Usage | Blocs |
+|---|---|
+| RAM de travail 16 Ko (double port) | 16 |
+| Texte 4 Ko + palette 4 Ko + sprites 2 Ko | 10 |
+| Tampons de ligne (sprites, 2 plans) | ~6 |
+| Clé FD1094 8 Ko + table FD1089 | 9 |
+| i8751 (ROM 4 Ko + RAM) ; N7751 (16A) | 5 + 2 |
+| Microcode fx68k (39 584 bits selon jotego) | ~6 |
+| Z80 son 2 Ko, jt51, caches SDRAM | ~8 |
+| **Cœur, sous-total** | **~60 à 70** |
+| Menu (RAM PicoRV32 32 Ko + texte OSD), comme FPGA_SNES | ~34 |
+| HDMI, effets d'écran, tables CRT | ~10 |
+| **Image 320x224 en RGB 5-5-5** (71 680 points x 15 bits = 1,08 Mbit) | **~135** |
+| **Total estimé** | **~240 à 250 / 305** |
+
+Il reste environ 55 blocs de marge : le tampon d'image complet en M9K **tient**, sans réduire la
+NVRAM. À confirmer par le rapport Quartus au jalon 3.
+
+## Vidéo
+
+- 320 x 2 = **640** : tient exactement dans 640 ; 224 x 2 = 448 lignes, centrées dans 480
+  (16 lignes de bord en haut et en bas). Facteur entier 2, **pas besoin du 720p**.
+- Tampon d'image unique en M9K (RGB 5-5-5, comme FPGA_SNES), HDMI 640x480 à 60 Hz libre :
+  le jeu tourne à 60,02 Hz, d'où une image répétée ou sautée de temps en temps (comme sur la SNES).
+- Repli possible si les M9K manquent : doubleur de lignes en 720x480p (15,734 kHz x 2 = 31,47 kHz,
+  comme décrit dans le plan SNES), qui demande une horloge HDMI tirée de la même PLL que le cœur.
+
+## Logique (LE)
+
+| Partie | LE (estimation) |
+|---|---|
+| Cœur 16A / 16B (jotego : 22 149 / 23 073 LE) | ~23 000 |
+| JTFRAME autour (SDRAM 4 banques, chargement, mixage son) | ~4 000 à 6 000 |
+| Menu PicoRV32, SD, OSD, manettes PS2 | ~4 000 |
+| HDMI + tampon d'image + effets d'écran | ~4 000 |
+| **Total** | **~35 000 à 37 000 / 81 264** |
+
+Le cœur ne rentre pas dans un MiST (24 624 LE, jotego le marque `JTFRAME_SKIP`), mais le 10CL080
+en a plus de trois fois plus : **pas de risque de place**. Le risque est le **timing** : tout le
+cœur et la SDRAM tournent à 50,35 MHz sur un FPGA de vitesse C8 (même classe que le Cyclone III
+du MiST, où jotego signale des timings difficiles quand le FPGA est plein ; ici il sera à moitié vide).
+
+## SDRAM
+
+La W9825G6KH (32 Mo, 4 banques de 8 Mo, 8192 lignes x 512 colonnes, 16 bits) a la même géométrie
+que le module 32 Mo de MiSTer : le contrôleur de JTFRAME (`jtframe_sdram64`, 4 banques entrelacées)
+s'utilise tel quel, seul le brochage change. À 50,35 MHz on est très loin des 166 MHz de la puce.
+Plan des ROM : jusqu'à ~4,3 Mo (16B), banques 0 à 3 comme dans `mem.yaml`. Les pièges connus du
+projet restent valables (DRAM_DQ[11..15] en 2,5 V voulu, contraintes SDC relâchées comme MiSTer).
+
+## Horloges
+
+| Horloge | Fréquence | Source |
+|---|---|---|
+| clk48 (cœur + SDRAM) | 50,3496 MHz (~50,347 réalisable, écart < 0,01 %) | PLL 1 depuis 50 MHz |
+| clk24 (MCU i8751) | 25,1748 MHz | PLL 1 |
+| Sortie horloge SDRAM | clk48 inversée par DDIO, comme FPGA_SNES | PLL 1 |
+| HDMI pixel / série | 25,2 / 126 MHz | PLL 2 (`pll_hdmi.v` du modèle) |
+
+Les cadences du jeu (6 MHz pixel, 4 MHz FM, 640 kHz PCM, 8 MHz MCU) sont des `cen` tirés de
+clk48 / clk24 par le cœur lui-même.
+
+## Son
+
+YM2151 (jt51) + PCM (N7751 en 16A, uPD7759 en 16B), mixés par le code généré de JTFRAME
+(filtres et gains de `mem.yaml`), puis HDMI 48 kHz stéréo comme sur la SNES.
+
+## Commandes
+
+Deux manettes PS2 (J11) : joueurs 1 et 2, 3 boutons + START + pièce (SELECT). Limites :
+Passing Shot et Quartet en 4 joueurs réduits à 2 ; SDI / Defense (trackball) sur le stick
+analogique gauche si `ps2_pad` le lit, sinon sur la croix.
+
+## Choix proposés (à valider)
+
+1. **Deux images FPGA**, une par système, mêmes sources `rtl/` : révisions Quartus
+   `FPGA_S16A` (sans macro) et `FPGA_S16B` (macro `S16B`). Le menu n'affiche que les jeux du
+   système chargé. Changer de système = reprogrammer (`.sof`, ou `.jic` en flash).
+2. **Ordre** : simulation de **Shinobi (16A, sans protection)** d'abord, parce que jotego fournit
+   les sommes de contrôle de référence (`ver/regrun/shinobi.sha`) ; puis un jeu 16B
+   (Altered Beast). Sur la carte, la version **16B** en premier (25 jeux sur 33).
+3. **Tampon d'image complet en M9K** et HDMI 640x480, facteur 2 (aucun compromis nécessaire).
+4. **Enveloppe JTFRAME générée** par l'outil `jtframe` (Go, dans WSL) et rangée dans `rtl/gen/`.
+5. **ROM** : fichiers `.rom` faits par `tools/make_roms.ps1` à partir des `.mra` de jotego
+   (dépôt `jotego/jtbin`) et des zip MAME 0.287. Les CRC des `.mra` correspondent à la version
+   de MAME de jotego : quelques jeux peuvent demander un autre zip.
+6. **Écartés** : bloxeed (System 18) et hwchamp (commandes non gérées par le cœur) ; tturf et
+   aceattac remplacés par tturfu et aceattaca.
+
+## Outils à installer pour le jalon 2
+
+Ni Verilator ni Go ne sont installés dans les WSL (`Ubuntu`, `Ubuntu-24.04`) de ce PC :
+`sudo apt install verilator golang` dans Ubuntu-24.04 (Verilator 5.020, la version dont
+CLAUDE.md décrit le piège).

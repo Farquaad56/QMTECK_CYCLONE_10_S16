@@ -1,24 +1,26 @@
 FPGA_S16/
-├── FPGA_S16.qpf / .qsf / .sdc   Quartus project (Lite 25.1), pinout taken from the model
-├── README.md                     in French: status, SD card, build, controls
-├── CLAUDE.md                     standing rules for the LLM
-├── .gitignore                    roms/, output_files/, db/, incremental_db/, sim/obj_dir/
+├── FPGA_S16.qpf                 projet Quartus (Lite 25.1), brochage repris du modèle
+├── FPGA_S16A.qsf / FPGA_S16B.qsf  une révision par système (macro S16B pour la seconde)
+├── FPGA_S16.sdc                 contraintes de timing
+├── README.md                    en français : état, carte SD, compilation, commandes
+├── CLAUDE.md                    règles permanentes pour l'assistant
+├── .gitignore                   roms/, output_files/, db/, incremental_db/, sim/obj_dir/, sim/gen/
 ├── doc/
-│   ├── PLAN.md                   feasibility, LE / M9K / SDRAM budget, milestones
-│   └── ARBORESCENCE.txt          this tree
-├── core/                         jotego/jtcores/cores/s16 core, copied UNMODIFIED
-│   └── PROVENANCE.txt            URL, commit, licence
+│   ├── PLAN.md                  faisabilité, budget LE / M9K / SDRAM, jalons
+│   └── ARBORESCENCE.txt         cette arborescence
+├── core/                        jotego/jtcores (cores/s16, cores/s16b, jtframe et modules utiles), copié SANS MODIFICATION
+│   └── PROVENANCE.txt           URL, commits, licence
 ├── rtl/
-│   ├── s16_top.sv               board top level: PLLs, HDMI, SD, PS2, SDRAM, 7-seg
-│   ├── s16_system.sv            Sega System 16A / 16B + memories, shared by FPGA and simulation
-│   ├── s16_video.sv             frame buffer -> HDMI, scanlines, masks, test patterns
-│   ├── sdram.sv                  controller (from the model or the core)
+│   ├── s16_top.sv               top de la carte : PLL, HDMI, SD, PS2, SDRAM, 7 segments
+│   ├── s16_system.sv            System 16A / 16B + mémoires, commun au FPGA et à la simulation
+│   ├── s16_video.sv             tampon d'image -> HDMI, scanlines, masques, mires
+│   ├── gen/                     enveloppes générées par l'outil jtframe (jts16_game_sdram.v...)
 │   ├── ps2_pad.sv
 │   ├── seg7_diag.sv
-│   ├── pll_*.v                   PLLs generated for the 10CL080
-│   └── menu/                     menu_system.sv, picorv32.v, sd_spi.sv, osd_text.sv, font8x8.hex
-├── hdl-util_hdmi/                hdl-util HDMI core (from the model)
-├── firmware/                     menu in C (build.py, LLVM clang + ld.lld), prebuilt fw*.hex
-├── sim/                          Verilator testbench, SD and SDRAM models
-├── tools/                        Python scripts and make_roms.ps1 (.rom from .mra with mra-tools-c)
-└── roms/                         MY ROMs, git-ignored, never pushed
+│   ├── pll_*.v                  PLL générées pour le 10CL080
+│   └── menu/                    menu_system.sv, picorv32.v, sd_spi.sv, osd_text.sv, font8x8.hex
+├── hdl-util_hdmi/               cœur HDMI hdl-util (repris du modèle)
+├── firmware/                    menu en C (build.py, LLVM clang + ld.lld), fw*.hex précompilés
+├── sim/                         banc Verilator, modèles de carte SD et de SDRAM
+├── tools/                       scripts Python et make_roms.ps1 (.rom depuis .mra avec mra-tools-c)
+└── roms/                        MES ROM, ignorées par git, jamais poussées

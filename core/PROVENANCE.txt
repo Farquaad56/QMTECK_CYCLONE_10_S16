@@ -1,0 +1,19 @@
+Cœur Sega System 16A / 16B de Jose Tejada (jotego)
+
+Dépôt   : https://github.com/jotego/jtcores
+Commit  : 3cd25f8bc47e4e1c1881bfdc6615a0822a2c1797 (07/12/2026)
+Licence : GPL v3 ou ultérieure (SPDX-License-Identifier: GPL-3.0-or-later, fichier LICENSE du dépôt)
+
+Sous-modules (commits fixés par le commit ci-dessus) :
+  modules/fx68k   1217ab8dc600de070c6adb71ea6fe69de8855362  https://github.com/jtfpga/fx68k
+  modules/jt51    2ca6601e6e69e1a3a529920506ee0657ccd30513  https://github.com/jotego/jt51
+  modules/jt7759  07f51a8dcc8fb20c6f022afca778f1305913fc68  https://github.com/jotego/jt7759
+  modules/jt8255  3bb5f7ea461fc7d72b847ec55ce997e5d5bc1754  https://github.com/jotego/jt8255
+  modules/jtframe et modules/jt8051 : dans le dépôt jtcores lui-même
+
+À copier ici au jalon 2, sans modification :
+  cores/s16/hdl, cores/s16/cfg, cores/s16b/hdl, cores/s16b/cfg,
+  les fichiers de modules/jtframe listés par cores/s16*/cfg/files.yaml,
+  et les sous-modules ci-dessus.
+
+Ce dossier ne contient encore que ce fichier (jalon 1 : étude de faisabilité).
