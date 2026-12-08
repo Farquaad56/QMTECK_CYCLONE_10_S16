@@ -16,7 +16,7 @@ cp "$SRC/LICENSE" "$DST/"
 
 for c in s16 s16b; do
     mkdir -p "$DST/cores/$c"
-    for d in cfg hdl syn README.md; do
+    for d in cfg hdl syn firmware cheat README.md; do
         [ -e "$SRC/cores/$c/$d" ] && cp -r "$SRC/cores/$c/$d" "$DST/cores/$c/"
     done
 done
