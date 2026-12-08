@@ -1,0 +1,7 @@
+roms/
+output_files/
+db/
+incremental_db/
+sim/obj_dir/
+sim/gen/
+*.qws
