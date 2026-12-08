@@ -71,6 +71,23 @@ dans le dépôt** : il est généré par l'outil `jtframe` (Go) à partir de `cf
 générer une fois avec l'outil de jotego au même commit, et ranger le résultat dans `rtl/gen/`
 avec sa provenance (le cœur dans `core/` reste intact).
 
+### Cible JTFRAME de référence : MiST / SiDi
+
+Comme demandé, la couche carte suit la cible `modules/jtframe/target/mist` (Cyclone III, SDRAM
+32 Mo 16 bits pilotée directement par le FPGA, sans HPS) : `jtframe_mist_top.sv`,
+`jtframe_mist_clocks.v` (PLL `jtframe_pll6293`) et `data_io.v` (chargement `ioctl`). On garde
+`jtframe_board` / `jtframe_sdram64` et le module de jeu tels quels ; on remplace seulement
+la vidéo (HDMI), les entrées (PS2), le chargement (menu PicoRV32 qui joue le rôle de `data_io`)
+et l'OSD. La cible Neptuno du même dossier part, comme notre carte, d'un quartz de 50 MHz.
+
+### Fichiers .rom, .mra et DIP
+
+- `.mra` de jotego (dépôt `jotego/jtbin`), assemblés en `.rom` par mra-tools-c
+  (`mra jeu.mra -z <dossier zip> -A`) dans `tools/make_roms.ps1`. Ce script vérifiera les CRC
+  contre les zip MAME 0.287 et listera les jeux qui ne correspondent pas (jalon 2).
+- Les DIP (vies, difficulté, bonus) sont décrits dans les `.mra` ; le cœur les reçoit sur
+  `dipsw[23:0]`. Une page du menu les réglera ; leurs valeurs par défaut seront lues dans le `.mra`.
+
 ## Budget de blocs mémoire (M9K, 305 blocs)
 
 Données de jotego (README du cœur) : 374 458 bits (16A) et 364 218 bits (16B) de BRAM, soit
