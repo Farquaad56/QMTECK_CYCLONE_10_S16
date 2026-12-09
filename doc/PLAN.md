@@ -3,9 +3,17 @@
 ## Jalons
 
 1. **Faisabilité** : budget LE / M9K / SDRAM / horloges du cœur `jotego/jtcores/cores/s16`,
-   choix d'organisation. *(fait, ce document : à valider)*
+   choix d'organisation. *(fait, validé : deux images 16A/16B, Shinobi d'abord, bloxeed et
+   hwchamp écartés)*
 2. **Jeu en simulation** : enveloppe JTFRAME générée, `rtl/s16_system.sv`, chargeur `.rom`,
-   banc Verilator, jusqu'à l'écran titre de Shinobi (16A) puis d'un jeu 16B. *(à faire)*
+   banc Verilator, jusqu'à l'écran titre de Shinobi (16A) puis d'un jeu 16B.
+   *(en cours : Shinobi atteint l'écran titre puis la démo, image 100 environ ; jeu 16B à faire)*
+   - [x] wrappers JTFRAME générés (`tools/gen_jtframe.sh` → `rtl/gen/`)
+   - [x] `.mra` (115) et `.rom` (113) générés depuis les zip MAME 0.287 (`tools/make_mra.sh`)
+   - [x] banc Verilator (`sim/build.sh`, `sim/sim_main.cpp`), modèle SDRAM de JTFRAME
+   - [x] Shinobi (16A) : écran titre et démo
+   - [ ] un jeu 16B (Altered Beast) : écran titre
+   - [ ] `tools/make_roms.ps1` (mra-tools-c) essayé sur le PC
 3. **Intégration sur la carte** : PLL, HDMI, son, manettes PS2, menu (dossier `ARCADE`),
    compilation Quartus, essai. *(à faire)*
 4. **Fiabilisation** : tous les jeux visés, sauvegardes NVRAM, flash `.jic`. *(à faire)*
@@ -182,7 +190,21 @@ analogique gauche si `ps2_pad` le lit, sinon sur la croix.
 6. **Écartés** : bloxeed (System 18) et hwchamp (commandes non gérées par le cœur) ; tturf et
    aceattac remplacés par tturfu et aceattaca.
 
-## Outils à installer pour le jalon 2
+## Jalon 2 : constats
+
+- **ROM manquantes** dans les zip MAME 0.287 du PC : `wb32` (epr-12098.a1, CRC d998e5e5) et
+  `wb34` (epr-12128.a5, CRC b711372b). Ces deux versions de Wonder Boy III n'ont pas de `.rom` ;
+  les 31 jeux retenus en ont tous un.
+- **MAME 0.287** a renommé la région des tuiles 16B (`gfx1` → `tiles`) : `tools/make_mra.sh`
+  corrige le `mame2mra.toml` de s16b dans une copie de travail (le cœur n'est pas modifié).
+- **Remise à zéro** : `jtframe_reset` ne remet le contrôleur SDRAM à zéro que sur un front
+  de `pll_locked`. Sans cela le registre de mode n'est jamais écrit et le 68000 lit de faux
+  vecteurs. Dans `s16_top.sv`, `pll_locked` doit donc venir de la vraie sortie `locked` de la PLL.
+- **Verilator** : les données écrites vers la SDRAM sortent sur `jtframe_board_sdram.din`
+  (le port `.din` de `jtframe_board` n'existe pas) ; le banc les lit par chemin hiérarchique.
+- Vitesse : environ 0,06 s de calcul par image (1 500 images ≈ 25 s de jeu en quelques minutes).
+
+## Outils à installer pour le jalon 2 (installés)
 
 Ni Verilator ni Go ne sont installés dans les WSL (`Ubuntu`, `Ubuntu-24.04`) de ce PC :
 `sudo apt install verilator golang` dans Ubuntu-24.04 (Verilator 5.020, la version dont

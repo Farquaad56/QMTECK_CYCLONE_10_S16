@@ -10,9 +10,24 @@ par le même menu que les projets [SNES](https://github.com/Farquaad56/QMTECK_CY
 - **Repris du projet SNES** : menu PicoRV32 + carte SD + OSD, HDMI (hdl-util/hdmi),
   manettes PS2, afficheur 7 segments, simulation Verilator.
 
-État : **étape 1 (faisabilité) terminée, en attente de validation**. Le cœur tient
-largement dans le 10CL080 (~36 000 LE sur 81 000, ~245 blocs M9K sur 305 avec l'image
-complète) ; il faut deux images FPGA, une pour le 16A et une pour le 16B.
-Rien n'est encore écrit en HDL. Détails : [doc/PLAN.md](doc/PLAN.md).
+État : **étape 2 (simulation) en cours**. Étape 1 validée : deux images FPGA, une pour le
+16A et une pour le 16B (~36 000 LE sur 81 000, ~245 blocs M9K sur 305 chacune).
+En simulation Verilator, **Shinobi (16A) atteint l'écran titre puis la démo**. Reste un jeu 16B.
+**Rien n'a encore été essayé sur la carte.** Détails : [doc/PLAN.md](doc/PLAN.md).
+
+## Simulation (WSL Ubuntu-24.04, Verilator 5.020)
+
+```sh
+bash tools/gen_jtframe.sh                 # wrappers JTFRAME → rtl/gen/ (déjà dans le dépôt)
+bash tools/make_mra.sh mame.xml           # .mra → tools/mra/, .rom → roms/rom/
+bash sim/build.sh s16                     # ou s16b
+cd sim/run_s16
+../obj_s16/Vsim_s16 ../../roms/rom/shinobi.rom --dip fcff --frames 600 --ppm-every 50
+python3 ../ppm2png.py out/*.ppm
+```
+
+Options : `--frames N`, `--ppm N`, `--ppm-every N`, `--dip HEX`, `--wav fichier`,
+`--press bouton@début-fin` (right, left, down, up, b1…b4, start, coin, start2, coin2).
+`S16_DIAG=1` affiche les diagnostics (SDRAM, cycles du 68000).
 
 ROM : **non fournies** (le dossier `roms/` est ignoré par git).
