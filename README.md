@@ -10,9 +10,9 @@ par le même menu que les projets [SNES](https://github.com/Farquaad56/QMTECK_CY
 - **Repris du projet SNES** : menu PicoRV32 + carte SD + OSD, HDMI (hdl-util/hdmi),
   manettes PS2, afficheur 7 segments, simulation Verilator.
 
-État : **étape 2 (simulation) en cours**. Étape 1 validée : deux images FPGA, une pour le
+État : **étape 2 (simulation) terminée, en attente de validation**. Étape 1 validée : deux images FPGA, une pour le
 16A et une pour le 16B (~36 000 LE sur 81 000, ~245 blocs M9K sur 305 chacune).
-En simulation Verilator, **Shinobi (16A) atteint l'écran titre puis la démo**. Reste un jeu 16B.
+En simulation Verilator, **Shinobi (16A) et Altered Beast (16B) atteignent l'écran titre puis la démo**.
 **Rien n'a encore été essayé sur la carte.** Détails : [doc/PLAN.md](doc/PLAN.md).
 
 ## Simulation (WSL Ubuntu-24.04, Verilator 5.020)

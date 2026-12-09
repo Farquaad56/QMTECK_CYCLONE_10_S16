@@ -7,12 +7,12 @@
    hwchamp écartés)*
 2. **Jeu en simulation** : enveloppe JTFRAME générée, `rtl/s16_system.sv`, chargeur `.rom`,
    banc Verilator, jusqu'à l'écran titre de Shinobi (16A) puis d'un jeu 16B.
-   *(en cours : Shinobi atteint l'écran titre puis la démo, image 100 environ ; jeu 16B à faire)*
+   *(fait en simulation : Shinobi 16A et Altered Beast 16B atteignent l'écran titre puis la démo)*
    - [x] wrappers JTFRAME générés (`tools/gen_jtframe.sh` → `rtl/gen/`)
    - [x] `.mra` (115) et `.rom` (113) générés depuis les zip MAME 0.287 (`tools/make_mra.sh`)
    - [x] banc Verilator (`sim/build.sh`, `sim/sim_main.cpp`), modèle SDRAM de JTFRAME
    - [x] Shinobi (16A) : écran titre et démo
-   - [ ] un jeu 16B (Altered Beast) : écran titre
+   - [x] un jeu 16B (Altered Beast, set 8, MCU 8751) : écran titre et démo
    - [ ] `tools/make_roms.ps1` (mra-tools-c) essayé sur le PC
 3. **Intégration sur la carte** : PLL, HDMI, son, manettes PS2, menu (dossier `ARCADE`),
    compilation Quartus, essai. *(à faire)*
