@@ -17,6 +17,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -29,6 +31,7 @@ static uint64_t simtime_ps = 0;
 static const uint64_t HALF_PS = 9930; // clk48 = 50,35 MHz
 
 static uint64_t n_rd[4], n_wr[4];     // commandes SDRAM par banque (diagnostic)
+static int sdr_trace = 0;             // 1 : trace du bus SDRAM à la première lecture banque 0
 static void sdram_negedge() {
     SDRAMPins p;
     p.cke  = top->SDRAM_CKE;
@@ -41,7 +44,19 @@ static void sdram_negedge() {
     p.a    = top->SDRAM_A;
     p.din  = top->sdr_dq_out;
     if (!p.ncs && p.nras && !p.ncas) { if (p.nwe) n_rd[p.ba]++; else n_wr[p.ba]++; }
+    if (!p.ncs && !p.nras && !p.ncas && !p.nwe && getenv("S16_DIAG")) printf("SDRAM LOAD_MODE a=%04x période %llu\n", p.a, (unsigned long long)ticks);
+    if (ticks < 20000 && !p.ncs && !(p.nras && p.ncas && p.nwe) && getenv("S16_DIAG"))
+        printf("SDRAM init période %llu cmd=%d%d%d a=%04x cke=%d\n", (unsigned long long)ticks, p.nras, p.ncas, p.nwe, p.a, p.cke);
     SDRAMOutputs o = sdr->tick(p, simtime_ps);
+    if (sdr_trace > 0) {   // trace du bus SDRAM après la première lecture en banque 0 (diagnostic)
+        static int left = -1;
+        if (left < 0 && !p.ncs && p.nras && !p.ncas && p.nwe && p.ba == 0) left = 40;
+        if (left > 0) {
+            left--;
+            printf("sdr cmd=%d%d%d%d ba=%d a=%04x dqm=%d drv=%d dq=%04x\n", p.ncs, p.nras, p.ncas, p.nwe, p.ba, p.a, p.dqm, o.dq_drive, o.dq);
+            if (!left) sdr_trace = 0;
+        }
+    }
     top->sdr_dq_drv = o.dq_drive;
     if (o.dq_drive) top->sdr_dq_in = o.dq;
 }
@@ -57,6 +72,10 @@ static void tick() {
     sdram_negedge();
     top->eval();
     simtime_ps += HALF_PS;
+    if (getenv("S16_DIAG")) {   // transitions rst/init du contrôleur SDRAM
+        static int last = -1;
+        if (top->dbg_sdr != last) { printf("SDRAM ctrl période %llu : rst=%d init=%d\n", (unsigned long long)ticks, top->dbg_sdr >> 1, top->dbg_sdr & 1); last = top->dbg_sdr; }
+    }
     ticks++;
 }
 
@@ -115,15 +134,28 @@ int main(int argc, char** argv) {
     while ((c = fgetc(f)) != EOF) rom.push_back((uint8_t)c);
     fclose(f);
     printf("ROM %s : %zu octets, DIP %08x\n", argv[1], rom.size(), dip);
+    // Diagnostic : contenu de chaque banque SDRAM comparé au fichier .rom
+    auto compare_banks = [&]() {
+        const uint32_t st[5] = { 0, 0x40000, 0x88000, 0x100000, 0x180000 };   // plan 16A (macros.def)
+        for (int b = 0; b < 4; b++) {
+            long bad = 0, n = 0; int firstbad = -1;
+            for (uint32_t o = st[b]; o + 1 < st[b+1] && 32 + o + 1 < rom.size(); o += 2, n++) {
+                uint16_t want = rom[32+o] | (rom[33+o] << 8);
+                uint16_t got  = sdr->read_word(b, (o - st[b]) >> 1);
+                if (want != got) { if (firstbad < 0) firstbad = (o - st[b]) >> 1; bad++; }
+            }
+            printf("  comparaison banque %d : %ld mots, %ld différents (premier au mot %x)\n", b, n, bad, firstbad);
+        }
+    };
     mkdir("out", 0755);
 
     top = new Vsim_s16;
-    sdr = new SDRAMModel(9);        // W9825G6KH : 512 colonnes
+    sdr = new SDRAMModel(9, getenv("S16_DIAG") != nullptr);        // W9825G6KH : 512 colonnes
     top->dipsw = dip;
     top->joy1 = top->joy2 = 0; top->start_btn = 0; top->coin_btn = 0; top->service = 0;
-    top->rst_req = 1;
+    top->rst_req = 1; top->pll_locked = 0;   // PLL non verrouillée : remise à zéro de jtframe_board
     for (int i = 0; i < 64; i++) tick();
-    top->rst_req = 0;
+    top->rst_req = 0; top->pll_locked = 1;
     // attente de l'initialisation de la SDRAM (100 us)
     for (int i = 0; i < 12000; i++) tick();
 
@@ -152,6 +184,7 @@ int main(int argc, char** argv) {
             for (int i = 0; i < sdr->bank_word_len(); i++) if (sdr->read_word(b, i)) { nz++; if (first < 0) first = i; }
             printf("  banque %d : %d mots non nuls, premier en %x\n", b, nz, first);
         }
+        compare_banks();
     }
 
     // Boucle d'images
@@ -165,8 +198,45 @@ int main(int argc, char** argv) {
     if (wav) wav_header(wav, 0, 0);
     int lines = 0, maxx = 0; long lit = 0;
     bool verbose = getenv("S16_DIAG") != nullptr;
+    // S16_PCHIST=n : histogramme des adresses du 68000 pendant l'image n
+    int pchist_frame = getenv("S16_PCHIST") ? atoi(getenv("S16_PCHIST")) : -1;
+    std::map<uint32_t, long> pchist;
     while (frame < max_frames) {
         tick();
+        if (frame == pchist_frame) pchist[(uint32_t)top->dbg_a << 1]++;
+        if (verbose) {  // premiers cycles de bus du 68000 (front descendant de DTACKn)
+            static bool last_dtack = true; static int ncyc = 0;
+            bool dt = top->dbg_flags & 1;
+            if (!dt && last_dtack && ncyc < 40) {
+                ncyc++;
+                printf("cycle %2d image %d : A=%06x din=%04x rom=%04x ok=%d cs=%d dec=%d 1089=%d 1094=%d\n", ncyc, frame,
+                    (uint32_t)top->dbg_a << 1, top->dbg_din, top->dbg_rom, (top->dbg_flags >> 6) & 1, (top->dbg_flags >> 5) & 1,
+                    (top->dbg_flags >> 4) & 1, (top->dbg_flags >> 3) & 1, (top->dbg_flags >> 2) & 1);
+            }
+            last_dtack = dt;
+        }
+        if (verbose) {  // trace des adresses avant la première exception « ligne F » (vecteur 0x2c)
+            static uint32_t ring[1024], last_a = ~0u; static unsigned nr = 0; static bool done = false;
+            uint32_t a = (uint32_t)top->dbg_a << 1;
+            if (!done && a != last_a) {
+                if (a == 0x2c && nr > 0) {
+                    done = true;
+                    printf("Première lecture du vecteur 0x2c, image %d. Adresses précédentes :\n", frame);
+                    unsigned n = nr < 1024 ? nr : 1024;
+                    for (unsigned i = 0; i < n; i++) printf("%06x%c", ring[(nr - n + i) & 1023], (i % 12 == 11) ? '\n' : ' ');
+                    printf("\n");
+                }
+                ring[nr++ & 1023] = a; last_a = a;
+            }
+        }
+        if (frame == pchist_frame + 1 && !pchist.empty()) {
+            std::vector<std::pair<long, uint32_t>> v;
+            for (auto& e : pchist) v.push_back({e.second, e.first});
+            std::sort(v.rbegin(), v.rend());
+            printf("Adresses 68000 les plus fréquentes (image %d) :\n", pchist_frame);
+            for (size_t i = 0; i < v.size() && i < 24; i++) printf("  %06x : %ld\n", v[i].second, v[i].first);
+            pchist.clear();
+        }
         // son
         if (wav && top->audio_sample && !last_sample) {
             int16_t l = top->audio_l, r = top->audio_r;
@@ -194,6 +264,8 @@ int main(int argc, char** argv) {
                 lines = 0; maxx = 0; lit = 0;
                 for (int b = 0; b < 4; b++) n_rd[b] = n_wr[b] = 0;
                 frame++;
+                if (verbose && frame == 5) compare_banks();
+                if (verbose && frame == 3 && getenv("S16_SDRTRACE")) sdr_trace = 1;
                 if (frame % 50 == 0) {
                     printf("image %d (%.1f s simulées)\n", frame, (ticks - t0) * 2 * HALF_PS * 1e-12);
                     fflush(stdout);

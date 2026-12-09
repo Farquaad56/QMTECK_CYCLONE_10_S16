@@ -5,6 +5,7 @@ module sim_s16 (
     input             clk48,
     input             clk24,
     input             rst_req,
+    input             pll_locked,       // à 0 au démarrage : seul pll_locked remet à zéro jtframe_board (et lance l init SDRAM)
     // chargement
     input             ioctl_rom,
     input      [25:0] ioctl_addr,
@@ -28,7 +29,11 @@ module sim_s16 (
     output            SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS, SDRAM_CKE,
     output     [15:0] sdr_dq_out,       // valeur du bus (données écrites par le contrôleur)
     input      [15:0] sdr_dq_in,
-    input             sdr_dq_drv
+    input             sdr_dq_drv,
+    output     [23:1] dbg_a,         // bus d adresse du 68000 principal (diagnostic)
+    output     [15:0] dbg_din, dbg_rom,
+    output      [7:0] dbg_flags,
+    output      [1:0] dbg_sdr          // {rst, init} du contrôleur SDRAM
 );
 
 wire [15:0] SDRAM_DQ;
@@ -36,11 +41,16 @@ assign SDRAM_DQ   = sdr_dq_drv ? sdr_dq_in : 16'hzzzz;
 // Sous Verilator, jtframe_sdram64 sort les données écrites sur son port
 // sdram_din (jtframe_board ne le relie pas) : lecture hiérarchique.
 assign sdr_dq_out = u_sys.u_board.u_sdram.din;
+assign dbg_a      = u_sys.u_game.u_game.u_main.A;
+assign dbg_din    = u_sys.u_game.u_game.u_main.cpu_din;
+assign dbg_rom    = u_sys.u_game.u_game.u_main.rom_data;
+assign dbg_sdr    = { u_sys.u_board.u_sdram.u_sdram.rst, u_sys.u_board.u_sdram.u_sdram.init };
+assign dbg_flags  = { 1'b0, u_sys.u_game.u_game.u_main.rom_ok, u_sys.u_game.u_game.u_main.rom_cs, u_sys.u_game.u_game.u_main.dec_en, u_sys.u_game.u_game.u_main.fd1089_en, u_sys.u_game.u_game.u_main.fd1094_en, u_sys.u_game.u_game.u_main.ASn, u_sys.u_game.u_game.u_main.DTACKn };
 
 s16_system u_sys(
     .clk48        ( clk48        ),
     .clk24        ( clk24        ),
-    .pll_locked   ( 1'b1         ),
+    .pll_locked   ( pll_locked   ),
     .rst_req      ( rst_req      ),
     .ioctl_rom    ( ioctl_rom    ),
     .ioctl_addr   ( ioctl_addr   ),
