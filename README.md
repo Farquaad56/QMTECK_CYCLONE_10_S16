@@ -32,8 +32,9 @@ Le firmware du menu est déjà compilé (`firmware/fw*.hex`) ; pour le refaire :
 
 ## Carte SD et commandes
 
-- Fabriquer les jeux : `powershell -File tools\make_roms.ps1 -Mra <chemin de mra.exe>`
-  ([mra-tools-c](https://github.com/sebdel/mra-tools-c)). Chaque jeu donne `<jeu>.rom` et
+- Fabriquer les jeux : `.\tools\make_roms.ps1` (reprend les `.rom` de `roms\rom` faits par
+  `tools/make_mra.sh`), ou `.\tools\make_roms.ps1 -Mra <chemin de mra.exe>` pour les refaire
+  avec [mra-tools-c](https://github.com/sebdel/mra-tools-c). Chaque jeu donne `<jeu>.rom` et
   `<jeu>.dsw` dans `roms\ARCADE` : copier les deux dans le dossier **ARCADE** de la carte
   (FAT16 ou FAT32). `ARCADE/boot.rom` (avec `boot.dsw`) se charge tout seul au démarrage.
 - Le menu refuse un jeu 16B sur l'image 16A et inversement (ligne `core=` du `.dsw`).
