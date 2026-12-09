@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Image de carte SD (FAT32, sans table de partitions) pour la simulation du menu :
-ARCADE/BOOT.ROM (et ARCADE/BOOT.DSW si donné), plus d'autres fichiers .rom/.dsw éventuels.
+FP16/BOOT.ROM (et FP16/BOOT.DSW si donné), plus d'autres fichiers .rom/.dsw éventuels.
 Écrite en Python pur (pas besoin de dosfstools ni de mtools), noms courts 8.3 seulement.
 Adapté de FPGA_SNES (sim/make_sd_image.py, qui passait par mkfs.fat et mtools).
 
@@ -75,7 +75,7 @@ def main():
         entries.append(dirent(name, 0x20, alloc(data), len(data)))
     assert len(entries) * 32 <= cbytes, "trop de fichiers pour un dossier d'un cluster"
     img[arcade] = b"".join(entries)
-    img[root] = dirent(b"ARCADE     ", 0x10, arcade, 0)
+    img[root] = dirent(b"FP16       ", 0x10, arcade, 0)
 
     bs = bytearray(SECT)
     bs[0:3] = b"\xEB\x58\x90"
@@ -100,7 +100,7 @@ def main():
             f.seek((RSVD + k * fatsz) * SECT); f.write(fat_bytes)
         for c, blk in img.items():
             f.seek((data_lba + (c - 2) * SPC) * SECT); f.write(blk)
-    print(f"{out} : {len(files)} fichier(s) dans ARCADE")
+    print(f"{out} : {len(files)} fichier(s) dans FP16")
 
 
 if __name__ == "__main__":

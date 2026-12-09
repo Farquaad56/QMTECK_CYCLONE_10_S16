@@ -13,7 +13,7 @@
 
 // ------------------------------------------------------------------ reglages du coeur
 #define CORE_NAME     "SYSTEM 16"
-#define START_DIR     "ARCADE"        // dossier ouvert au demarrage s'il existe
+#define START_DIR     "FP16"          // dossier ouvert au demarrage s'il existe
 #define ROM_EXT       ".rom"          // fichiers .rom de JTFRAME (mra-tools-c)
 #define DSW_EXT       ".dsw"
 #define BOOT_FILE     "boot.rom"      // charge tout seul au demarrage s'il existe

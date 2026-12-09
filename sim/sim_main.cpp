@@ -168,7 +168,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 12000; i++) tick();
 
     if (menu_mode) {
-        // le menu lit la carte, trouve ARCADE/boot.rom et l'envoie ; on attend qu'il lâche le jeu
+        // le menu lit la carte, trouve FP16/boot.rom et l'envoie ; on attend qu'il lâche le jeu
         bool seen = false; uint64_t t = ticks;
         while (!(seen && !top->menu_reset_o)) {
             tick();

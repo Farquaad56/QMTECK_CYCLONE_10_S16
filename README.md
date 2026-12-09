@@ -35,8 +35,8 @@ Le firmware du menu est déjà compilé (`firmware/fw*.hex`) ; pour le refaire :
 - Fabriquer les jeux : `.\tools\make_roms.ps1` (reprend les `.rom` de `roms\rom` faits par
   `tools/make_mra.sh`), ou `.\tools\make_roms.ps1 -Mra <chemin de mra.exe>` pour les refaire
   avec [mra-tools-c](https://github.com/sebdel/mra-tools-c). Chaque jeu donne `<jeu>.rom` et
-  `<jeu>.dsw` dans `roms\ARCADE` : copier les deux dans le dossier **ARCADE** de la carte
-  (FAT16 ou FAT32). `ARCADE/boot.rom` (avec `boot.dsw`) se charge tout seul au démarrage.
+  `<jeu>.dsw` dans `roms\FP16` (les 113 jeux des `.mra`, 16A et 16B mélangés) : copier les deux dans le dossier **FP16** de la carte
+  (FAT16 ou FAT32). `FP16/boot.rom` (avec `boot.dsw`) se charge tout seul au démarrage.
 - Le menu refuse un jeu 16B sur l'image 16A et inversement (ligne `core=` du `.dsw`).
 - Menu : haut/bas = choisir, croix ou START = charger, rond = dossier parent, **L2 ou R2** =
   ouvrir / fermer le menu (le jeu est en pause et muet pendant ce temps), **SELECT** = options

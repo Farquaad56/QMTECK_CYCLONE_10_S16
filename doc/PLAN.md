@@ -14,11 +14,11 @@
    - [x] Shinobi (16A) : écran titre et démo
    - [x] un jeu 16B (Altered Beast, set 8, MCU 8751) : écran titre et démo
    - [ ] `tools/make_roms.ps1` (mra-tools-c) essayé sur le PC
-3. **Intégration sur la carte** : PLL, HDMI, son, manettes PS2, menu (dossier `ARCADE`),
+3. **Intégration sur la carte** : PLL, HDMI, son, manettes PS2, menu (dossier `FP16`),
    compilation Quartus, essai. *(validé pour démarrer ; écrit, en attente des rapports Quartus)*
    - [x] `rtl/s16_top.sv` : PLL clk48/clk24, horloge SDRAM par DDIO, manettes, menu, son, 7 segments
    - [x] `rtl/s16_video.sv` : tampon 320x224 en M9K, HDMI 640x480 (x2), effets et mires de FPGA_SNES
-   - [x] menu : dossier `ARCADE`, `boot.rom`, page des DIP (fichiers `.dsw`), contrôle 16A/16B
+   - [x] menu : dossier `FP16`, `boot.rom`, page des DIP (fichiers `.dsw`), contrôle 16A/16B
    - [x] projet Quartus `FPGA_S16.qpf` (révisions `FPGA_S16A`, `FPGA_S16B`) et `FPGA_S16.sdc`
    - [x] lint Verilator du top (`sim/lint_top.sh`), simulation carte SD → menu → jeu
    - [ ] compilation Quartus des deux révisions (rapports de Sebastien)
@@ -220,7 +220,7 @@ CLAUDE.md décrit le piège).
 ## Jalon 3 : constats
 
 - **Simulation carte SD → menu → jeu** (`sim/build.sh s16 menu`) : le menu PicoRV32 lit une
-  image FAT32 (`sim/make_sd_image.py`), trouve `ARCADE/boot.rom`, lit `boot.dsw` (DIP fcff
+  image FAT32 (`sim/make_sd_image.py`), trouve `FP16/boot.rom`, lit `boot.dsw` (DIP fcff
   pour Shinobi), envoie les 1 590 304 octets en 4,6 s simulées par `s16_loader`, puis Shinobi
   atteint son écran titre comme au jalon 2. Même chose en 16B (`s16b menu`) : Altered Beast
   (4 497 440 octets, DIP fdff) chargé en 12,9 s simulées, écran titre et démo. Le chargement
