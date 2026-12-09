@@ -17,3 +17,6 @@ Sous-modules (commits fixés par le commit ci-dessus) :
   et les sous-modules ci-dessus.
 
 Ce dossier ne contient encore que ce fichier (jalon 1 : étude de faisabilité).
+
+modules/jtframe/bin/font0.hex : ajouté le 2026-12-09, copié sans modification du même
+commit (police lue par $readmem dans jtframe_credits et jtframe_font, demandée par Quartus).

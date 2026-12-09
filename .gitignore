@@ -9,8 +9,10 @@ sim/obj_*/
 sim/run_*/
 sim/obj_lint_*/
 firmware/build/
-microrom.mem
-nanorom.mem
-jt8051.uc
-fir_192k_4k.hex
+/microrom.mem
+/nanorom.mem
+/jt8051.uc
+/fir_192k_4k.hex
 sim/out/
+/font0.hex
+/j68_*.mem

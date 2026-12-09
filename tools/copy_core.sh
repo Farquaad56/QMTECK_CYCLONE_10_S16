@@ -22,6 +22,9 @@ for c in s16 s16b; do
 done
 
 J=modules/jtframe
+# bin/font0.hex : police lue par $readmem (jtframe_credits, jtframe_font)
+mkdir -p "$DST/$J/bin"
+cp "$SRC/$J/bin/font0.hex" "$DST/$J/bin/"
 for d in LICENSE README.md cfg hdl src syn verilator; do
     cp -r "$SRC/$J/$d" "$DST/$J/"
 done
