@@ -1,13 +1,15 @@
-# Fabrique les fichiers .rom des jeux visés avec mra-tools-c (https://github.com/sebdel/mra-tools-c),
+﻿# Fabrique les fichiers .rom des jeux visés avec mra-tools-c (https://github.com/sebdel/mra-tools-c),
 # à partir des .mra de tools/mra (faits par tools/make_mra.sh depuis MAME 0.287) et des zip MAME.
 #
-#   powershell -File tools\make_roms.ps1 -Mra C:\outils\mra.exe [-Zip X:\Mame_0287\roms] [-Out roms\ARCADE]
+#   .\tools\make_roms.ps1                       (sans mra-tools-c : reprend les .rom déjà faits
+#                                               par tools/make_mra.sh dans roms\rom)
+#   .\tools\make_roms.ps1 -Mra C:\outils\mra.exe [-Zip X:\Mame_0287\roms] [-Out roms\ARCADE]
 #
 # Résultat : par jeu, <jeu>.rom et <jeu>.dsw (système 16A/16B et DIP, lus par le menu) dans -Out,
 # à copier ensemble dans le dossier ARCADE de la carte SD (boot.rom va avec boot.dsw).
 # mra-tools-c vérifie les CRC : un jeu dont le zip ne correspond pas est signalé à la fin.
 param(
-    [Parameter(Mandatory = $true)][string]$Mra,
+    [string]$Mra = "",
     [string]$Zip = "X:\Mame_0287\roms",
     [string]$Out = (Join-Path $PSScriptRoot "..\roms\ARCADE")
 )
@@ -48,7 +50,8 @@ function Write-Dsw([string]$MraFile, [string]$DswFile) {
     }
     [System.IO.File]::WriteAllText($DswFile, ($lines -join "`n") + "`n", [System.Text.Encoding]::GetEncoding(28591))
 }
-if (-not (Test-Path $Mra)) { throw "mra-tools-c introuvable : $Mra" }
+if ($Mra -and -not (Test-Path $Mra)) { throw "mra-tools-c introuvable : $Mra" }
+$Deja = Join-Path $PSScriptRoot "..\roms\rom"     # .rom faits par tools/make_mra.sh
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 
 # Index setname -> fichier .mra
@@ -62,14 +65,20 @@ $Echecs = @()
 foreach ($vise in $Jeux.Keys) {
     $set = $Jeux[$vise]
     if (-not $Index.ContainsKey($set)) { $Echecs += "$vise ($set) : pas de .mra"; continue }
-    $tmp = Join-Path $env:TEMP "mra_$set"
-    New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-    & $Mra -z $Zip -A -O $tmp $Index[$set] 2>&1 | Out-Host
-    $rom = Get-ChildItem $tmp -Filter *.rom | Select-Object -First 1
-    if ($LASTEXITCODE -ne 0 -or -not $rom) { $Echecs += "$vise ($set) : mra a échoué (CRC ou fichier manquant ?)"; continue }
-    Copy-Item $rom.FullName (Join-Path $Out "$set.rom") -Force
+    if (-not $Mra) {
+        $src = Join-Path $Deja "$set.rom"
+        if (-not (Test-Path $src)) { $Echecs += "$vise ($set) : pas de $set.rom dans roms\rom"; continue }
+        Copy-Item $src (Join-Path $Out "$set.rom") -Force
+    } else {
+        $tmp = Join-Path $env:TEMP "mra_$set"
+        New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+        & $Mra -z $Zip -A -O $tmp $Index[$set] 2>&1 | Out-Host
+        $rom = Get-ChildItem $tmp -Filter *.rom | Select-Object -First 1
+        if ($LASTEXITCODE -ne 0 -or -not $rom) { $Echecs += "$vise ($set) : mra a échoué (CRC ou fichier manquant ?)"; continue }
+        Copy-Item $rom.FullName (Join-Path $Out "$set.rom") -Force
+        Remove-Item $tmp -Recurse -Force
+    }
     Write-Dsw $Index[$set] (Join-Path $Out "$set.dsw")
-    Remove-Item $tmp -Recurse -Force
     Write-Host "$set.rom OK"
 }
 
