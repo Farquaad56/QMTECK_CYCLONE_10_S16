@@ -1,0 +1,18 @@
+Fichiers de rtl/ repris d'autres projets
+========================================
+
+FPGA_SNES : https://github.com/Farquaad56/QMTECK_CYCLONE_10_SNES
+commit e1576c67522114226e62d0046db6739b8585cb91 (meme auteur que ce projet)
+
+  ps2_pad.sv, seg7_diag.sv, pll_hdmi.v, crt_lut_r/g/b.hex : sans modification.
+  mire_gen.sv : module mire_gen de rtl/snes_video.sv, sans modification.
+  s16_video.sv : adapte de rtl/snes_video.sv (tampon 320 x 224, mires centrees,
+                 effets d'ecran inchanges).
+  menu/ : voir menu/PROVENANCE.txt.
+  ../tools/make_crt_lut.py, ../sim/sd_card_model.sv : sans modification.
+  ../sim/make_sd_image.py, ../firmware/ : adaptes (voir les en-tetes).
+
+hdl-util/hdmi : voir ../hdl-util_hdmi/PROVENANCE.txt.
+
+Coeur jotego/jtcores (GPL v3) : voir ../core/PROVENANCE.txt ; rtl/gen/ est produit
+par l'outil jtframe a partir de ce coeur (tools/gen_jtframe.sh).

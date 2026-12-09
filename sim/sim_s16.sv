@@ -52,6 +52,7 @@ s16_system u_sys(
     .clk24        ( clk24        ),
     .pll_locked   ( pll_locked   ),
     .rst_req      ( rst_req      ),
+    .osd_shown    ( 1'b0         ),
     .ioctl_rom    ( ioctl_rom    ),
     .ioctl_addr   ( ioctl_addr   ),
     .ioctl_dout   ( ioctl_dout   ),

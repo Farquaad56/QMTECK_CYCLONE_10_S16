@@ -7,3 +7,4 @@ sim/gen/
 *.qws
 sim/obj_*/
 sim/run_*/
+sim/obj_lint_*/

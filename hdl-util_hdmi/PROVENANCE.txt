@@ -1,0 +1,6 @@
+Source : https://github.com/hdl-util/hdmi
+Commit : 517e21413d90affef34584c535e366be85a6b4cb (10 nov. 2026)
+Auteur : Sameer Puri et contributeurs
+Licence : double licence MIT OU Apache-2.0 (voir LICENSE-MIT et LICENSE-APACHE)
+
+Les fichiers de src/ sont copiés sans aucune modification.

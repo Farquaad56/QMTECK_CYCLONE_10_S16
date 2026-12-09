@@ -16,6 +16,7 @@ module s16_system (
     input              clk24,
     input              pll_locked,
     input              rst_req,         // reset demandé (bouton, menu)
+    input              osd_shown,       // 1 = menu ouvert : jeu en pause (jtframe_dip)
 
     // Chargement de la ROM (.rom de JTFRAME)
     input              ioctl_rom,       // 1 pendant le chargement
@@ -245,7 +246,7 @@ jtframe_board #(
     .timestamp      ( 32'd0           ),
     .rotate         ( rotate          ),
     .rot_osdonly    ( rot_osdonly     ),
-    .osd_shown      ( 1'b0            ),
+    .osd_shown      ( osd_shown       ),
     .led            ( led             ),
     .uart_rx        ( 1'b1            ),
     .uart_tx        (                 ),
@@ -329,4 +330,41 @@ jtframe_board #(
 // Le jeu lui-même, instancié comme sur toutes les cibles JTFRAME
 `include "jtframe_game_instance.v"
 
+endmodule
+
+// ============================================================================
+// Pont entre le bus de téléchargement du menu (clk24) et le bus ioctl de JTFRAME (clk48).
+// clk24 vient de la même PLL que clk48 (moitié, en phase) : les passages sont synchrones.
+// Chaque impulsion dn_wr (un cycle clk24, donc deux cycles clk48) donne une seule
+// écriture ioctl. JTFRAME n'a pas de contrôle de flux sur ce bus : dn_wait tient le menu
+// HOLD cycles clk48 après chaque octet (8 suffisent en simulation, voir sim/sim_main.cpp).
+// Le menu tient le jeu en reset (loading = 1) pendant tout le chargement : c'est ioctl_rom.
+module s16_loader #(parameter int HOLD = 16) (
+    input              clk48,
+    input              loading,        // menu : coeur en reset (chargement)
+    input       [26:0] dn_addr,
+    input        [7:0] dn_data,
+    input              dn_wr,
+    output reg         dn_wait,
+    output reg         ioctl_rom,
+    output reg  [25:0] ioctl_addr,
+    output reg   [7:0] ioctl_dout,
+    output reg         ioctl_wr
+);
+    reg       wr_l;
+    reg [4:0] hold;
+
+    always @(posedge clk48) begin
+        wr_l      <= dn_wr;
+        ioctl_wr  <= 1'b0;
+        ioctl_rom <= loading;
+        if (dn_wr && !wr_l) begin
+            ioctl_addr <= dn_addr[25:0];
+            ioctl_dout <= dn_data;
+            ioctl_wr   <= 1'b1;
+            hold       <= 5'(HOLD);
+        end else if (hold != 0)
+            hold <= hold - 5'd1;
+        dn_wait <= (hold > 5'd1) || (dn_wr && !wr_l);
+    end
 endmodule
