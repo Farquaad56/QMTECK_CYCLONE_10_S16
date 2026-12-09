@@ -15,7 +15,14 @@
    - [x] un jeu 16B (Altered Beast, set 8, MCU 8751) : écran titre et démo
    - [ ] `tools/make_roms.ps1` (mra-tools-c) essayé sur le PC
 3. **Intégration sur la carte** : PLL, HDMI, son, manettes PS2, menu (dossier `ARCADE`),
-   compilation Quartus, essai. *(à faire)*
+   compilation Quartus, essai. *(validé pour démarrer ; écrit, en attente des rapports Quartus)*
+   - [x] `rtl/s16_top.sv` : PLL clk48/clk24, horloge SDRAM par DDIO, manettes, menu, son, 7 segments
+   - [x] `rtl/s16_video.sv` : tampon 320x224 en M9K, HDMI 640x480 (x2), effets et mires de FPGA_SNES
+   - [x] menu : dossier `ARCADE`, `boot.rom`, page des DIP (fichiers `.dsw`), contrôle 16A/16B
+   - [x] projet Quartus `FPGA_S16.qpf` (révisions `FPGA_S16A`, `FPGA_S16B`) et `FPGA_S16.sdc`
+   - [x] lint Verilator du top (`sim/lint_top.sh`), simulation carte SD → menu → jeu
+   - [ ] compilation Quartus des deux révisions (rapports de Sebastien)
+   - [ ] essai sur la carte
 4. **Fiabilisation** : tous les jeux visés, sauvegardes NVRAM, flash `.jic`. *(à faire)*
 
 ## Cœur de référence
@@ -155,9 +162,9 @@ projet restent valables (DRAM_DQ[11..15] en 2,5 V voulu, contraintes SDC relâch
 
 | Horloge | Fréquence | Source |
 |---|---|---|
-| clk48 (cœur + SDRAM) | 50,3496 MHz (~50,347 réalisable, écart < 0,01 %) | PLL 1 depuis 50 MHz |
+| clk48 (cœur + SDRAM) | 50,347 MHz (50 x 145 / 144 ; 50,3496 sur le PCB, écart 0,005 %) | PLL 1 depuis 50 MHz |
 | clk24 (MCU i8751) | 25,1748 MHz | PLL 1 |
-| Sortie horloge SDRAM | clk48 inversée par DDIO, comme FPGA_SNES | PLL 1 |
+| Sortie horloge SDRAM | clk48 en phase par DDIO (réglage de la cible MiST, celui simulé) | PLL 1 |
 | HDMI pixel / série | 25,2 / 126 MHz | PLL 2 (`pll_hdmi.v` du modèle) |
 
 Les cadences du jeu (6 MHz pixel, 4 MHz FM, 640 kHz PCM, 8 MHz MCU) sont des `cen` tirés de
@@ -209,3 +216,20 @@ analogique gauche si `ps2_pad` le lit, sinon sur la croix.
 Ni Verilator ni Go ne sont installés dans les WSL (`Ubuntu`, `Ubuntu-24.04`) de ce PC :
 `sudo apt install verilator golang` dans Ubuntu-24.04 (Verilator 5.020, la version dont
 CLAUDE.md décrit le piège).
+
+## Jalon 3 : constats
+
+- **Simulation carte SD → menu → jeu** (`sim/build.sh s16 menu`) : le menu PicoRV32 lit une
+  image FAT32 (`sim/make_sd_image.py`), trouve `ARCADE/boot.rom`, lit `boot.dsw` (DIP fcff
+  pour Shinobi), envoie les 1 590 304 octets en 4,6 s simulées par `s16_loader`, puis Shinobi
+  atteint son écran titre comme au jalon 2. Même chose en 16B (`s16b menu`) : Altered Beast
+  (4 497 440 octets, DIP fdff) chargé en 12,9 s simulées, écran titre et démo. Le chargement
+  tourne à ~350 Ko/s (lecture SD octet par octet du PicoRV32) : environ 13 s pour les plus gros jeux.
+- Le message `SDRAM rd/wr inputs should be zero during initialization` de JTFRAME apparaît aussi
+  avec le banc du jalon 2 (au démarrage) : sans effet sur la suite.
+- Horloge SDRAM : en phase avec clk48 (réglage de la cible MiST de JTFRAME, celui qui est
+  simulé), et non inversée comme dans FPGA_SNES dont le contrôleur est différent.
+- Mémoire du menu : firmware 15,5 Ko + variables ≈ 28 Ko sur 32 (pile 4 Ko) ; fichier `.dsw`
+  limité à 1,5 Ko et 24 réglages.
+- hdl-util/hdmi ne passe pas Verilator 5.020 (constantes réelles) : `sim/lint_top.sh` le
+  remplace par un modèle vide ; il est compilé tel quel par Quartus comme dans FPGA_SNES.

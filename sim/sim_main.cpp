@@ -109,7 +109,10 @@ static void wav_header(FILE* f, uint32_t rate, uint32_t nbytes) {
 
 int main(int argc, char** argv) {
     Verilated::commandArgs(argc, argv);
-    if (argc < 2) { fprintf(stderr, "usage : %s jeu.rom [options]\n", argv[0]); return 2; }
+    if (argc < 2) { fprintf(stderr, "usage : %s jeu.rom|--menu +img=carte.img [options]\n", argv[0]); return 2; }
+    // --menu (banc construit par sim/build.sh <cœur> menu) : le jeu vient de la carte SD
+    // simulée, chargé par le menu PicoRV32 ; DIP lus dans le fichier .dsw par le menu.
+    const bool menu_mode = !strcmp(argv[1], "--menu");
     int max_frames = 600, ppm_every = 0; uint32_t dip = 0xffffffff;
     const char* wav_path = nullptr;
     std::set<int> ppm; std::vector<Press> presses;
@@ -125,15 +128,19 @@ int main(int argc, char** argv) {
             char name[16]; int f1, f2;
             if (sscanf(argv[++i], "%15[a-z0-9]@%d-%d", name, &f1, &f2) != 3) { fprintf(stderr, "--press B@F1-F2\n"); return 2; }
             presses.push_back({btn_bit(name), f1, f2});
-        } else { fprintf(stderr, "option inconnue : %s\n", argv[i]); return 2; }
+        } else if (argv[i][0] == '+') continue;                // +img=... (lu par le banc)
+        else { fprintf(stderr, "option inconnue : %s\n", argv[i]); return 2; }
     }
 
-    FILE* f = fopen(argv[1], "rb");
-    if (!f) { perror(argv[1]); return 2; }
-    std::vector<uint8_t> rom; int c;
-    while ((c = fgetc(f)) != EOF) rom.push_back((uint8_t)c);
-    fclose(f);
-    printf("ROM %s : %zu octets, DIP %08x\n", argv[1], rom.size(), dip);
+    std::vector<uint8_t> rom;
+    if (!menu_mode) {
+        FILE* f = fopen(argv[1], "rb");
+        if (!f) { perror(argv[1]); return 2; }
+        int c;
+        while ((c = fgetc(f)) != EOF) rom.push_back((uint8_t)c);
+        fclose(f);
+        printf("ROM %s : %zu octets, DIP %08x\n", argv[1], rom.size(), dip);
+    }
     // Diagnostic : contenu de chaque banque SDRAM comparé au fichier .rom
     auto compare_banks = [&]() {
         const uint32_t st[5] = { 0, 0x40000, 0x88000, 0x100000, 0x180000 };   // plan 16A (macros.def)
@@ -153,12 +160,25 @@ int main(int argc, char** argv) {
     sdr = new SDRAMModel(9, getenv("S16_DIAG") != nullptr);        // W9825G6KH : 512 colonnes
     top->dipsw = dip;
     top->joy1 = top->joy2 = 0; top->start_btn = 0; top->coin_btn = 0; top->service = 0;
+    top->menu_btn = 0x2000;                  // menu : manette 1 présente, rien d'appuyé
     top->rst_req = 1; top->pll_locked = 0;   // PLL non verrouillée : remise à zéro de jtframe_board
     for (int i = 0; i < 64; i++) tick();
     top->rst_req = 0; top->pll_locked = 1;
     // attente de l'initialisation de la SDRAM (100 us)
     for (int i = 0; i < 12000; i++) tick();
 
+    if (menu_mode) {
+        // le menu lit la carte, trouve ARCADE/boot.rom et l'envoie ; on attend qu'il lâche le jeu
+        bool seen = false; uint64_t t = ticks;
+        while (!(seen && !top->menu_reset_o)) {
+            tick();
+            if (top->menu_reset_o) seen = true;
+            if (((ticks - t) % 25175000ULL) == 0) { printf("menu : %.1f s simulées\n", (ticks - t) / 50.35e6); fflush(stdout); }
+            if (ticks - t > 1510000000ULL) { printf("ERREUR : le menu n'a pas lancé de jeu (30 s simulées)\n"); return 1; }
+            if (Verilated::gotFinish()) return 1;
+        }
+        printf("Jeu chargé par le menu en %.2f s simulées\n", (ticks - t) / 50.35e6);
+    } else {
     // Chargement par le bus ioctl, un octet toutes les 8 périodes
     top->ioctl_rom = 1;
     for (int i = 0; i < 16; i++) tick();
@@ -173,7 +193,8 @@ int main(int argc, char** argv) {
     int guard = 0;
     while (top->dwnld_busy && guard++ < 1000000) tick();
     printf("ROM chargée (%llu périodes)          \n", (unsigned long long)ticks);
-    if (getenv("S16_DIAG")) {   // début de chaque banque comparé au fichier
+    }
+    if (getenv("S16_DIAG") && !rom.empty()) {   // début de chaque banque comparé au fichier
         const uint32_t start[4] = { 0, 0x40000, 0x88000, 0x100000 };   // plan 16A (macros.def)
         for (int b = 0; b < 4; b++) {
             uint32_t o = 32 + start[b];
