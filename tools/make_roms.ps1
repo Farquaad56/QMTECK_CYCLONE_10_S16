@@ -3,7 +3,8 @@
 #
 #   powershell -File tools\make_roms.ps1 -Mra C:\outils\mra.exe [-Zip X:\Mame_0287\roms] [-Out roms\ARCADE]
 #
-# Résultat : un fichier <jeu>.rom par jeu dans -Out, à copier dans le dossier ARCADE de la carte SD.
+# Résultat : par jeu, <jeu>.rom et <jeu>.dsw (système 16A/16B et DIP, lus par le menu) dans -Out,
+# à copier ensemble dans le dossier ARCADE de la carte SD (boot.rom va avec boot.dsw).
 # mra-tools-c vérifie les CRC : un jeu dont le zip ne correspond pas est signalé à la fin.
 param(
     [Parameter(Mandatory = $true)][string]$Mra,
@@ -22,6 +23,31 @@ $Jeux = [ordered]@{
 }
 # Écartés : hwchamp (commandes non gérées par le cœur), bloxeed (System 18)
 
+
+# Fichier .dsw lu par le menu (firmware/src/main.c) : système, nom, DIP par défaut et
+# réglages du .mra, en Latin-1 (police du menu).
+function Write-Dsw([string]$MraFile, [string]$DswFile) {
+    $x = [xml](Get-Content -Raw -LiteralPath $MraFile)
+    $m = $x.misterromdescription
+    $core = if ($m.rbf -eq 'jts16b') { '16B' } else { '16A' }
+    $lines = @("core=$core", "name=$($m.name)")
+    $sw = $m.switches
+    $def = 0xFFFFFFFFL
+    if ($sw -and $sw.default) {
+        $octets = $sw.default -split ','
+        for ($i = 0; $i -lt $octets.Count -and $i -lt 4; $i++) {
+            $v = [Convert]::ToInt64($octets[$i].Trim(), 16)
+            $def = ($def -band -bnot (0xFFL -shl (8 * $i))) -bor ($v -shl (8 * $i))
+        }
+    }
+    $lines += ('default={0:x8}' -f $def)
+    if ($sw) {
+        foreach ($d in $sw.dip) {
+            if ($d.ids) { $lines += "$($d.name)|$($d.bits)|$($d.ids)" }
+        }
+    }
+    [System.IO.File]::WriteAllText($DswFile, ($lines -join "`n") + "`n", [System.Text.Encoding]::GetEncoding(28591))
+}
 if (-not (Test-Path $Mra)) { throw "mra-tools-c introuvable : $Mra" }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 
@@ -42,6 +68,7 @@ foreach ($vise in $Jeux.Keys) {
     $rom = Get-ChildItem $tmp -Filter *.rom | Select-Object -First 1
     if ($LASTEXITCODE -ne 0 -or -not $rom) { $Echecs += "$vise ($set) : mra a échoué (CRC ou fichier manquant ?)"; continue }
     Copy-Item $rom.FullName (Join-Path $Out "$set.rom") -Force
+    Write-Dsw $Index[$set] (Join-Path $Out "$set.dsw")
     Remove-Item $tmp -Recurse -Force
     Write-Host "$set.rom OK"
 }
