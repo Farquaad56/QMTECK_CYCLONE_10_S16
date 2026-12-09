@@ -50,7 +50,7 @@ module s16_top (
 	output logic       DRAM_LDQM,
 	output logic       DRAM_UDQM
 );
-`ifdef S16B
+`ifdef S16B                                  // macro du cœur s16b (rtl/gen/s16b)
 	localparam int CORE_ID = 32'h1600_016B;   // lu par le menu : refuse les ROM 16A
 `else
 	localparam int CORE_ID = 32'h1600_016A;   // lu par le menu : refuse les ROM 16B

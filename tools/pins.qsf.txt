@@ -1,0 +1,99 @@
+set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
+set_location_assignment PIN_G1 -to sys_clk
+set_location_assignment PIN_P4 -to sys_rst_n
+set_location_assignment PIN_P3 -to key_1
+set_location_assignment PIN_Y4 -to led_1
+set_location_assignment PIN_AA20 -to TMDS[2]
+set_location_assignment PIN_AA16 -to TMDS[1]
+set_location_assignment PIN_AA15 -to TMDS[0]
+set_location_assignment PIN_AA14 -to TMDS_clock
+set_instance_assignment -name IO_STANDARD LVDS_E_3R -to TMDS[2]
+set_instance_assignment -name IO_STANDARD LVDS_E_3R -to TMDS[1]
+set_instance_assignment -name IO_STANDARD LVDS_E_3R -to TMDS[0]
+set_instance_assignment -name IO_STANDARD LVDS_E_3R -to TMDS_clock
+set_location_assignment PIN_R2 -to ps2a_cs_n
+set_location_assignment PIN_P2 -to ps2a_mosi
+set_location_assignment PIN_N2 -to ps2a_miso
+set_location_assignment PIN_M2 -to ps2a_sclk
+set_location_assignment PIN_R1 -to ps2b_cs_n
+set_location_assignment PIN_P1 -to ps2b_mosi
+set_location_assignment PIN_N1 -to ps2b_miso
+set_location_assignment PIN_M1 -to ps2b_sclk
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ps2a_miso
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ps2b_miso
+set_location_assignment PIN_W14  -to seg_n[0]
+set_location_assignment PIN_AB19 -to seg_n[1]
+set_location_assignment PIN_AB18 -to seg_n[2]
+set_location_assignment PIN_V13  -to seg_n[3]
+set_location_assignment PIN_U12  -to seg_n[4]
+set_location_assignment PIN_V15  -to seg_n[5]
+set_location_assignment PIN_AA19 -to seg_n[6]
+set_location_assignment PIN_U14  -to seg_n[7]
+set_location_assignment PIN_U11  -to seg_dig[2]
+set_location_assignment PIN_V16  -to seg_dig[1]
+set_location_assignment PIN_AA18 -to seg_dig[0]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to seg_n[*]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to seg_dig[0]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to seg_dig[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to seg_dig[2]
+set_location_assignment PIN_W17 -to sd_cs_n
+set_location_assignment PIN_W20 -to sd_sck
+set_location_assignment PIN_W19 -to sd_mosi
+set_location_assignment PIN_U19 -to sd_miso
+set_location_assignment PIN_T18 -to sd_cd
+set_instance_assignment -name IO_STANDARD "2.5 V" -to sd_cs_n
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to sd_sck
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to sd_mosi
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to sd_miso
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to sd_cd
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to sd_sck
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to sd_mosi
+set_location_assignment PIN_V2  -to DRAM_ADDR[0]
+set_location_assignment PIN_V1  -to DRAM_ADDR[1]
+set_location_assignment PIN_U2  -to DRAM_ADDR[2]
+set_location_assignment PIN_U1  -to DRAM_ADDR[3]
+set_location_assignment PIN_T4  -to DRAM_ADDR[4]
+set_location_assignment PIN_T5  -to DRAM_ADDR[5]
+set_location_assignment PIN_V3  -to DRAM_ADDR[6]
+set_location_assignment PIN_Y3  -to DRAM_ADDR[7]
+set_location_assignment PIN_V4  -to DRAM_ADDR[8]
+set_location_assignment PIN_W6  -to DRAM_ADDR[9]
+set_location_assignment PIN_W1  -to DRAM_ADDR[10]
+set_location_assignment PIN_Y6  -to DRAM_ADDR[11]
+set_location_assignment PIN_W7  -to DRAM_ADDR[12]
+set_location_assignment PIN_Y1  -to DRAM_BA[0]
+set_location_assignment PIN_W2  -to DRAM_BA[1]
+set_location_assignment PIN_AB3 -to DRAM_CAS_N
+set_location_assignment PIN_AA3 -to DRAM_RAS_N
+set_location_assignment PIN_AA4 -to DRAM_WE_N
+set_location_assignment PIN_Y2  -to DRAM_CS_N
+set_location_assignment PIN_Y7  -to DRAM_CKE
+set_location_assignment PIN_W8  -to DRAM_CLK
+set_location_assignment PIN_AB4 -to DRAM_LDQM
+set_location_assignment PIN_Y8  -to DRAM_UDQM
+set_location_assignment PIN_AB9 -to DRAM_DQ[0]
+set_location_assignment PIN_AA9 -to DRAM_DQ[1]
+set_location_assignment PIN_AB8 -to DRAM_DQ[2]
+set_location_assignment PIN_AA8 -to DRAM_DQ[3]
+set_location_assignment PIN_AB7 -to DRAM_DQ[4]
+set_location_assignment PIN_AA7 -to DRAM_DQ[5]
+set_location_assignment PIN_AB5 -to DRAM_DQ[6]
+set_location_assignment PIN_AA5 -to DRAM_DQ[7]
+set_location_assignment PIN_W10 -to DRAM_DQ[8]
+set_location_assignment PIN_Y10 -to DRAM_DQ[9]
+set_location_assignment PIN_V11 -to DRAM_DQ[10]
+set_location_assignment PIN_V12 -to DRAM_DQ[11]
+set_location_assignment PIN_Y13 -to DRAM_DQ[12]
+set_location_assignment PIN_W13 -to DRAM_DQ[13]
+set_location_assignment PIN_V14 -to DRAM_DQ[14]
+set_location_assignment PIN_W15 -to DRAM_DQ[15]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to DRAM_*
+set_instance_assignment -name IO_STANDARD "2.5 V" -to DRAM_DQ[11]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to DRAM_DQ[12]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to DRAM_DQ[13]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to DRAM_DQ[14]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to DRAM_DQ[15]
+set_instance_assignment -name CURRENT_STRENGTH_NEW "MAXIMUM CURRENT" -to DRAM_*
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to DRAM_*
+set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to DRAM_DQ[*]
+set_instance_assignment -name FAST_INPUT_REGISTER ON -to DRAM_DQ[*]
